@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video AI at scale · Microsoft Foundry × fal (BRK256) · 영상 싱크 대본</title>
+<meta name="description" content="Microsoft Ignite 2026 BRK256 세션을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 정리했습니다. fal 영상 모델이 Microsoft Foundry에 들어온 의미와 고객 사례, Kling·MiniMax·LTX 모델 비교, Foundry 배포 라이브 데모를 다룹니다.">
+<style>
+:root{
+  --bg:#ffffff; --bg2:#f5f5f7; --bg3:#fbfbfd;
+  --fg:#1d1d1f; --fg2:#424245; --fg3:#6e6e73;
+  --ac:#0066cc; --ac2:#0071e3;
+  --line:rgba(0,0,0,.09);
+  --lbg:#ffffff; --lbd:rgba(0,0,0,.09);
+  --rbg:#f0f4f9; --rbd:#d6e3f2;
+  --tbg:#fffaf0; --tbd:#f0dfb8; --tac:#9a6a00;
+  --shadow:0 18px 50px rgba(0,0,0,.10);
+}
+html[data-theme="dark"]{
+  --bg:#000000; --bg2:#0b0b0d; --bg3:#111114;
+  --fg:#f5f5f7; --fg2:#c8c8cd; --fg3:#8e8e93;
+  --ac:#4da3ff; --ac2:#4da3ff;
+  --line:rgba(255,255,255,.12);
+  --lbg:#141416; --lbd:rgba(255,255,255,.09);
+  --rbg:#121a24; --rbd:#20344a;
+  --tbg:#1c1708; --tbd:#463a19; --tac:#e3b757;
+  --shadow:0 18px 50px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  -webkit-font-smoothing:antialiased;}
+a{color:var(--ac);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.bar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1080px;margin:0 auto;padding:11px 24px;display:flex;align-items:center;gap:14px}
+.kicker{font-size:12.5px;color:var(--fg3);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;background:var(--bg2);border-radius:980px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--fg3);font:inherit;font-size:12.5px;padding:5px 13px;border-radius:980px;cursor:pointer;transition:.18s}
+.seg button.on{background:var(--ac);color:#fff;font-weight:600}
+.icobtn{border:1px solid var(--line);background:transparent;color:var(--fg2);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px;line-height:1;display:grid;place-items:center}
+
+.hero{max-width:900px;margin:0 auto;padding:74px 24px 30px;text-align:center}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin-bottom:20px}
+h1{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Pretendard","Apple SD Gothic Neo",sans-serif;
+  font-size:clamp(34px,5.6vw,60px);line-height:1.1;letter-spacing:-.028em;font-weight:700;margin:0 0 24px}
+h1 .ac{color:var(--ac)}
+.sub{font-size:clamp(16px,2vw,19px);line-height:1.66;color:var(--fg2);max-width:740px;margin:0 auto}
+.meta{margin-top:28px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pill{border:1px solid var(--line);border-radius:980px;padding:8px 16px;font-size:13px;color:var(--fg3)}
+.pill b{color:var(--fg);font-weight:600}
+.btn{background:var(--ac);color:#fff;border-radius:980px;padding:9px 20px;font-size:13.5px;font-weight:600}
+.btn:hover{text-decoration:none;opacity:.9}
+
+.thumbwrap{max-width:940px;margin:16px auto 0;padding:0 24px}
+.thumb{position:relative;display:block;border-radius:20px;overflow:hidden;box-shadow:var(--shadow);line-height:0}
+.thumb img{width:100%;height:auto;display:block}
+.thumb .play{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.45));opacity:0;transition:.25s}
+.thumb:hover .play{opacity:1}
+.thumb .play span{background:rgba(255,255,255,.95);color:#111;border-radius:980px;padding:11px 22px;font-size:14px;font-weight:600}
+.cap{text-align:center;font-size:12.5px;color:var(--fg3);margin-top:12px}
+
+/* ---------- blocks: headings for nav areas ---------- */
+.blk{max-width:1040px;margin:64px auto 0;padding:0 24px}
+.blk>h3{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg3);margin:0 0 6px;font-weight:600}
+.blk>p.hint{font-size:13.5px;color:var(--fg3);margin:0 0 16px;line-height:1.6}
+
+/* ---------- cast ---------- */
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:10px}
+.cc{display:flex;gap:11px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;
+  background:var(--bg3);cursor:pointer;text-align:left;font:inherit;color:inherit;transition:.18s}
+.cc:hover{border-color:var(--ac)}
+.cc.on{border-color:var(--ac);box-shadow:0 0 0 2px color-mix(in srgb,var(--ac) 30%,transparent)}
+.cc img,.cc .ini{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--line);background:var(--bg2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--fg3)}
+.cc .nm{font-size:13.5px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.cc .rl{font-size:11.5px;color:var(--fg3);line-height:1.35;margin-top:2px}
+.cc .ct{font-size:11px;color:var(--ac);margin-top:3px;font-variant-numeric:tabular-nums}
+.cc.ms .nm::after{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--ac);margin-left:6px;vertical-align:1px}
+.filterbar{display:none;position:sticky;top:55px;z-index:40;max-width:860px;margin:18px auto 0;padding:10px 16px;border-radius:14px;
+  background:color-mix(in srgb,var(--ac) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);
+  font-size:14px;align-items:center;gap:10px}
+.filterbar.on{display:flex}
+.filterbar img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.filterbar span{flex:1}
+.filterbar button{border:0;background:var(--ac);color:#fff;border-radius:980px;padding:6px 14px;font:inherit;font-size:12.5px;cursor:pointer}
+
+/* ---------- toc ---------- */
+.part-t{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--ac);margin:22px 0 8px;text-transform:uppercase}
+.part-t:first-child{margin-top:4px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.toc a{display:flex;gap:11px;align-items:baseline;padding:11px 14px;border:1px solid var(--line);border-radius:13px;color:var(--fg2);font-size:14px;background:var(--bg3);transition:.18s;line-height:1.45}
+.toc a:hover{text-decoration:none;border-color:var(--ac);color:var(--fg)}
+.toc .n{color:var(--ac);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.toc .tm{margin-left:auto;font-size:11.5px;color:var(--fg3);font-variant-numeric:tabular-nums;flex:none;padding-left:8px}
+
+/* ---------- main ---------- */
+main{max-width:860px;margin:0 auto;padding:0 24px 120px}
+.part{margin-top:110px;padding:44px 0 6px;text-align:center;border-top:1px solid var(--line);scroll-margin-top:60px}
+.part .pk{font-size:12.5px;font-weight:700;letter-spacing:.16em;color:var(--ac);text-transform:uppercase}
+.part h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Pretendard",sans-serif;font-size:clamp(28px,4.4vw,44px);letter-spacing:-.025em;margin:12px 0 14px;line-height:1.15}
+.part p{color:var(--fg2);font-size:16.5px;line-height:1.7;max-width:680px;margin:0 auto}
+.sec{margin-top:80px;scroll-margin-top:70px}
+.sec-head{display:flex;align-items:baseline;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sec-n{font-size:12px;font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.sec-t{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Pretendard",sans-serif;font-size:clamp(21px,3vw,28px);letter-spacing:-.02em;font-weight:700;margin:0;flex:1;line-height:1.3}
+.sec-time{flex:none}
+.lead{margin:18px 0 34px;padding:14px 18px;border-left:3px solid var(--ac);background:var(--bg2);border-radius:0 12px 12px 0;
+  font-size:15px;line-height:1.75;color:var(--fg2)}
+.lead b.lt{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);margin-bottom:4px}
+.lead strong{color:var(--fg)}
+
+.turn{display:flex;gap:14px;margin:0 0 24px}
+.turn.r{flex-direction:row-reverse}
+.av{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;margin-top:2px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--fg3);border:1px solid var(--line);background:var(--bg2)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.body{flex:1;min-width:0;display:flex;flex-direction:column}
+.turn.r .body{align-items:flex-end}
+.who{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;flex-wrap:wrap}
+.turn.r .who{flex-direction:row-reverse}
+.who b{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.who i{font-style:normal;font-size:11.5px;color:var(--fg3)}
+.ts{font-size:11.5px;color:var(--fg3);font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:980px;padding:1px 8px}
+a.ts:hover{border-color:var(--ac);color:var(--ac);text-decoration:none}
+.bub{border-radius:16px;padding:16px 19px;font-size:16.3px;line-height:1.78;letter-spacing:-.003em;max-width:92%;text-align:left}
+.turn.l .bub{background:var(--lbg);border:1px solid var(--lbd);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.03);border-top-left-radius:5px}
+.turn.r .bub{background:var(--rbg);border:1px solid var(--rbd);color:var(--fg);border-top-right-radius:5px}
+.turn.n .bub{background:transparent;border:1px dashed var(--line);color:var(--fg2);font-style:italic}
+.bub p{margin:0 0 12px}
+.bub p:last-child{margin:0}
+.bub strong{color:var(--ac);font-weight:600}
+.bub code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.87em;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.beat{text-align:center;color:var(--fg3);font-size:13.5px;font-style:italic;margin:6px auto 24px;max-width:640px;line-height:1.6}
+.beat a.ts{font-style:normal;margin-right:6px}
+
+figure.shot{margin:30px 0 32px}
+figure.shot a.im{display:block;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);line-height:0;border:1px solid var(--line)}
+figure.shot img{width:100%;height:auto;display:block}
+figure.shot figcaption{font-size:13.5px;color:var(--fg3);line-height:1.65;margin-top:10px;display:flex;gap:9px;align-items:baseline}
+figure.shot figcaption span{flex:1}
+
+.term{margin:6px auto 30px;max-width:94%;background:var(--tbg);border:1px solid var(--tbd);border-radius:16px;overflow:hidden}
+.term>summary{list-style:none;cursor:pointer;padding:13px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;user-select:none}
+.term>summary::-webkit-details-marker{display:none}
+.term>summary:hover{background:color-mix(in srgb,var(--tbd) 22%,transparent)}
+.term-tag{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tac);border:1px solid var(--tbd);border-radius:980px;padding:3px 9px;flex:none}
+.term>summary b{font-size:15.5px;letter-spacing:-.015em}
+.term>summary .kr{font-size:13px;color:var(--fg3);flex:1;min-width:0}
+.term .chev{flex:none;color:var(--tac);font-size:12px;transition:transform .2s;margin-left:auto}
+.term[open] .chev{transform:rotate(180deg)}
+.term-b{font-size:15px;line-height:1.75;color:var(--fg2);padding:16px 20px 18px;border-top:1px solid color-mix(in srgb,var(--tbd) 60%,transparent)}
+.term-b p{margin:0 0 11px}
+.term-b p:last-child{margin:0}
+.term-b strong{color:var(--fg);font-weight:600}
+
+.gl{columns:2 300px;column-gap:24px}
+.gl a{display:block;break-inside:avoid;font-size:13.5px;color:var(--fg2);padding:6px 0;border-bottom:1px solid var(--line)}
+.gl a b{color:var(--fg);font-weight:600;margin-right:6px}
+
+body.filt .turn:not(.hit), body.filt .beat, body.filt figure.shot, body.filt details.term, body.filt .lead{display:none}
+body.filt .sec:not(.hit), body.filt .part:not(.hit){display:none}
+
+.outro{max-width:860px;margin:96px auto 0;padding:44px 24px;border-top:1px solid var(--line);text-align:center}
+.outro p{color:var(--fg3);font-size:13.5px;line-height:1.7;margin:0 0 8px}
+@media(max-width:640px){.turn{gap:10px}.av{width:34px;height:34px}.bub{font-size:15.5px;padding:14px 16px;max-width:100%}}
+/* ===== video ↔ transcript sync ===== */
+.sync-layout{display:grid;grid-template-columns:minmax(400px,1.05fr) minmax(460px,1fr);align-items:start;min-height:100vh}
+.sync-player{position:sticky;top:0;height:100vh;padding:18px 18px 18px 22px;display:flex;flex-direction:column;gap:12px;z-index:60;overflow:auto}
+.pl-card{border:1px solid var(--line);border-radius:18px;background:var(--bg);box-shadow:var(--shadow);overflow:hidden}
+.pl-frame{position:relative;width:100%;aspect-ratio:16/9;background:#000}
+.pl-frame iframe,.pl-frame #ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pl-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+.pl-bar .tm{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--fg3);min-width:92px}
+.pl-prog{flex:1;min-width:120px;height:6px;border-radius:99px;background:var(--bg2);position:relative;cursor:pointer;overflow:hidden}
+.pl-prog i{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:99px;width:0}
+.pl-prog b{position:absolute;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--fg3) 60%,transparent)}
+.chip{border:1px solid var(--line);background:var(--bg3);color:var(--fg2);font:inherit;font-size:12px;padding:5px 11px;border-radius:980px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+.chip:hover{border-color:var(--ac)}
+.live{padding:16px 18px 18px}
+.live .lh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.live .lh img{width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.live .lh .nm{font-size:13px;font-weight:600}
+.live .lh .sc{font-size:11.5px;color:var(--fg3)}
+.live .dot{width:8px;height:8px;border-radius:50%;background:#d0d0d5;margin-left:auto;flex:none}
+.live.playing .dot{background:#e5484d;box-shadow:0 0 0 0 rgba(229,72,77,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}70%{box-shadow:0 0 0 8px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+.live .en{font-size:15.5px;line-height:1.6;color:var(--fg3);min-height:3.2em}
+.live .en span{transition:color .15s}
+.live .en span.sp{color:var(--fg)}
+.live .en span.now{color:var(--ac);font-weight:600}
+.live .ko{margin-top:10px;font-size:15px;line-height:1.7;color:var(--fg2);border-top:1px dashed var(--line);padding-top:10px;max-height:9.5em;overflow:auto}
+.live .ko strong{color:var(--ac);font-weight:600}
+.pl-hint{font-size:12px;color:var(--fg3);line-height:1.6;padding:0 4px}
+.sync-content{min-width:0;border-left:1px solid var(--line)}
+.sync-content .thumbwrap{display:none}
+.sync-content .hero{text-align:left;padding:48px 32px 18px;max-width:none}
+.sync-content .hero h1{font-size:clamp(30px,3.2vw,46px)}
+.sync-content .hero .sub{margin:0}
+.sync-content .hero .meta{justify-content:flex-start}
+.sync-content .blk,.sync-content main,.sync-content .outro,.sync-content .filterbar{max-width:none;padding-left:32px;padding-right:32px}
+.cue{scroll-margin-block:30vh}
+.turn.cue .bub{cursor:pointer;transition:box-shadow .2s,background .2s;position:relative;overflow:hidden}
+.turn.cue .bub:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent)}
+.turn.active .bub{box-shadow:0 0 0 2px var(--ac),0 8px 26px color-mix(in srgb,var(--ac) 18%,transparent)}
+.turn.active .who b{color:var(--ac)}
+.turn.played .bub{opacity:.78}
+.bub .pg{position:absolute;left:0;bottom:0;height:3px;background:var(--ac);width:0;opacity:0}
+.turn.active .bub .pg{opacity:1}
+.beat.active{color:var(--ac)}
+figure.shot.active a.im{box-shadow:0 0 0 2px var(--ac),var(--shadow)}
+.sec.active .sec-n{background:var(--ac);color:#fff;border-radius:6px;padding:1px 6px}
+.toc a.now{border-color:var(--ac);color:var(--fg);background:color-mix(in srgb,var(--ac) 8%,var(--bg3))}
+.resume{position:fixed;right:22px;bottom:22px;z-index:80;display:none;border:0;background:var(--ac);color:#fff;font:inherit;font-size:13px;font-weight:600;padding:10px 16px;border-radius:980px;box-shadow:var(--shadow);cursor:pointer}
+.resume.on{display:block}
+@media (max-width:1000px){
+  .sync-layout{grid-template-columns:minmax(0,1fr)}
+  .sync-player{height:auto;padding:0;gap:0;top:0;background:var(--bg);border-bottom:1px solid var(--line)}
+  .pl-card{border-radius:0;box-shadow:none;border:0}
+  .live{padding:10px 14px}
+  .live .ko,.pl-hint,.live .lh .sc{display:none}
+  .live .en{font-size:14px;min-height:2.6em}
+  .sync-content{border-left:0}
+  .sync-content .bar{position:static}
+  .sync-content .hero,.sync-content .blk,.sync-content main,.sync-content .outro{padding-left:18px;padding-right:18px}
+}
+
+.live .en p{margin:0;color:var(--fg)}
+.live .en strong{color:var(--ac);font-weight:600}
+</style>
+<!-- SEO:AUTO START (generated by scripts/generate_manifest.py) -->
+    <link rel="canonical" href="https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="SD Tech">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" content="Video AI at scale · Microsoft Foundry × fal (BRK256) · 영상 싱크 대본">
+    <meta property="og:description" content="Microsoft Ignite 2026 BRK256 세션을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 정리했습니다. fal 영상 모델이 Microsoft Foundry에 들어온 의미와 고객 사례, Kling·MiniMax·LTX 모델 비교, Foundry 배포 라이브 데모를 다룹니다.">
+    <meta property="og:url" content="https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/">
+    <meta property="og:image" content="https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/images/thumbnail.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Video AI at scale · Microsoft Foundry × fal (BRK256) · 영상 싱크 대본">
+    <meta name="twitter:description" content="Microsoft Ignite 2026 BRK256 세션을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 정리했습니다. fal 영상 모델이 Microsoft Foundry에 들어온 의미와 고객 사례, Kling·MiniMax·LTX 모델 비교, Foundry 배포 라이브 데모를 다룹니다.">
+    <meta name="twitter:image" content="https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/images/thumbnail.jpg">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Video AI at scale · Microsoft Foundry × fal (BRK256) · 영상 싱크 대본",
+      "description": "Microsoft Ignite 2026 BRK256 세션을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 정리했습니다. fal 영상 모델이 Microsoft Foundry에 들어온 의미와 고객 사례, Kling·MiniMax·LTX 모델 비교, Foundry 배포 라이브 데모를 다룹니다.",
+      "url": "https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/",
+      "inLanguage": "ko-KR",
+      "isPartOf": {
+        "@type": "WebSite",
+        "name": "SD Tech",
+        "url": "https://ms.studydev.com/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Hyounsoo Kim"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "SD Tech",
+        "url": "https://ms.studydev.com/"
+      },
+      "datePublished": "2026-12-04",
+      "dateModified": "2026-12-04",
+      "image": "https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/images/thumbnail.jpg"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://ms.studydev.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Sessions",
+          "item": "https://ms.studydev.com/sessions/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Video AI at scale · Microsoft Foundry × fal (BRK256) · 영상 싱크 대본",
+          "item": "https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+<!-- SEO:AUTO END -->
+</head>
+<body>
+<div class="sync-layout">
+<aside class="sync-player" aria-label="video player">
+  <div class="pl-card"><div class="pl-frame"><div id="ytp"></div></div>
+    <div class="pl-bar"><span class="tm" id="pltm">0:00</span><div class="pl-prog" id="plprog"><i></i></div>
+      <button class="chip on" data-rate="1">1×</button><button class="chip" data-rate="1.25">1.25×</button><button class="chip" data-rate="1.5">1.5×</button>
+      <button class="chip on" id="flw"></button></div></div>
+  <div class="pl-card live" id="live"><div class="lh"><img id="liveimg" alt=""><div><div class="nm" id="livenm"></div><div class="sc" id="livesec"></div></div><span class="dot"></span></div>
+    <div class="en" id="liveen"></div><div class="ko" id="liveko"></div></div>
+  <p class="pl-hint" id="plhint"></p>
+</aside>
+<div class="sync-content">
+<div class="bar"><div class="bar-in">
+  <div class="kicker" id="kicker"></div>
+  <div class="seg" id="langseg"></div>
+  <button class="icobtn" id="themebtn" title="theme">◐</button>
+</div></div>
+
+<header class="hero">
+  <div class="eyebrow" id="eyebrow"></div>
+  <h1 id="h1"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="meta"><span class="pill" id="pill"></span><a class="btn" id="watch" target="_blank" rel="noopener"></a></div>
+</header>
+
+<div class="thumbwrap">
+  <a class="thumb" id="thumblink" target="_blank" rel="noopener"><img id="thumbimg" alt=""><span class="play"><span id="playtxt"></span></span></a>
+  <div class="cap" id="cap"></div>
+</div>
+
+<section class="blk"><h3 id="casth"></h3><p class="hint" id="casthint"></p><div class="cast" id="cast"></div></section>
+<nav class="blk toc"><h3 id="toch"></h3><div id="tocl"></div></nav>
+
+<div class="filterbar" id="fbar"><img id="fimg" alt=""><span id="ftxt"></span><button id="fclr"></button></div>
+
+<main id="main"></main>
+
+<section class="blk" style="max-width:860px"><h3 id="glh"></h3><p class="hint" id="glhint"></p><div class="gl" id="gl"></div></section>
+
+<footer class="outro"><p id="outro1"></p><p id="outro2"></p></footer>
+
+</div></div>
+<button class="resume" id="resume"></button>
+<script id="payload" type="application/json">{"videoId": "TpZkx_HvFWM", "watchUrl": "https://www.youtube.com/watch?v=TpZkx_HvFWM", "thumb": "images/thumbnail.jpg", "duration": 2687, "durationLabel": "44:47", "langs": [["ko", "한국어"], ["en", "English"]], "defaultLang": "ko", "kicker": {"ko": "Microsoft Ignite 2026 · BRK256 · 영상 싱크 대본", "en": "Microsoft Ignite 2026 · BRK256 · Synced transcript"}, "title": {"ko": "영상 AI를 대규모로, <span class=\"ac\">Microsoft Foundry와 fal이 여는 생성형 미디어<\/span>", "en": "Video AI at scale — <span class=\"ac\">generative media with Microsoft Foundry and fal<\/span>"}, "subtitle": {"ko": "fal의 영상 모델이 Microsoft Foundry의 1st-party Azure 서비스로 들어온 의미를 다룬 Ignite 2026 브레이크아웃(BRK256)을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 옮겼습니다. 고객 사례, Kling·MiniMax H3·LTX 세 모델 계열의 차이, Foundry 배포와 MAI-Image 2.7·영상 모델을 엮는 라이브 데모까지 발표자별로 따라갈 수 있습니다.", "en": "Ignite 2026 breakout BRK256 on fal's video models arriving in Microsoft Foundry as a first-party Azure service — a Korean transcript that moves with the video: customer stories, how Kling, MiniMax H3 and LTX differ, and live demos chaining MAI-Image 2.7 with video models in Foundry."}, "ui": {"ko": {"toc": "세션의 흐름", "cast": "발표자", "casthint": "얼굴(이니셜)을 누르면 그 사람의 발언만 모아 볼 수 있어요. 파란 점은 Microsoft 소속입니다. Microsoft 발표자는 왼쪽, fal 발표자는 오른쪽 말풍선으로 표시됩니다.", "cap": "타임코드를 누르면 왼쪽 플레이어가 해당 지점으로 이동합니다.", "o1": "이 페이지는 세션 영상의 모든 발언 내용을 시간 순서대로 화자별로 옮기고, 영상 재생 위치와 대본을 실시간으로 맞물리게 만든 학습용 정리본입니다.", "o2": "자동 자막을 화면과 대조해 다듬은 의역이며, 정확한 표현과 수치는 원본 영상을 확인하세요."}, "en": {"toc": "How the session flows", "cast": "Speakers", "casthint": "Click a speaker to show only their lines. A blue dot marks Microsoft speakers (left bubbles); fal speakers are on the right.", "cap": "Timecodes move the player on the left to that moment.", "o1": "A study companion that follows every point of the session, speaker by speaker, in sync with the video.", "o2": "Built from auto-captions cross-checked against the screen; paraphrased — check the video for exact wording."}}, "speakers": {"naomi": {"name": {"ko": "Naomi Moneypenny", "en": "Naomi Moneypenny"}, "role": {"ko": "Microsoft · 세션 진행", "en": "Microsoft · session host"}, "short": {"ko": "Microsoft", "en": "Microsoft"}, "side": "l", "ms": true, "img": "images/people/naomi.png"}, "alex": {"name": {"ko": "Alexander Hughes", "en": "Alexander Hughes"}, "role": {"ko": "Microsoft · 고객 사례·Foundry 데모", "en": "Microsoft · customer stories & Foundry demo"}, "short": {"ko": "Microsoft", "en": "Microsoft"}, "side": "l", "ms": true, "img": "images/people/alex.png"}, "burkay": {"name": {"ko": "Burkay Gur", "en": "Burkay Gur"}, "role": {"ko": "fal 공동창업자 겸 CEO", "en": "Co-founder & CEO, fal"}, "short": {"ko": "fal CEO", "en": "fal CEO"}, "side": "r", "ms": false, "img": "images/people/burkay.png"}, "lovis": {"name": {"ko": "Lovis Odin", "en": "Lovis Odin"}, "role": {"ko": "fal 크리에이티브 엔지니어", "en": "Creative Engineer, fal"}, "short": {"ko": "fal", "en": "fal"}, "side": "r", "ms": false, "img": "images/people/lovis.png"}}, "caps": [], "blocks": [{"type": "section", "t": 1, "title": {"ko": "오프닝: 세션 소개와 아젠다", "en": "Opening: welcome and agenda"}, "lead": {"ko": "진행자 Naomi가 ‘영상 AI를 대규모로’라는 세션 주제를 소개하고, Microsoft와 fal의 파트너십이 오늘의 중심이라는 점을 알립니다. 멀티모달 창작 트렌드 → 모델 선택 → 포트폴리오 → 라이브 데모라는 전체 흐름을 먼저 잡아 주는 부분이니, 세션의 지도를 머릿속에 그리며 들으시면 됩니다.", "en": "Naomi frames the session (video AI at scale, the Microsoft–fal partnership) and lays out the agenda: multimodal trends, model choice, portfolio, live demos."}}, {"type": "say", "sp": "naomi", "t": 1, "text": {"ko": "좋은 아침입니다! 와 주셔서 감사합니다. 오늘 주제가 영상인데 **어두운 영화관**에서 하게 됐네요. 이보다 더 잘 어울리는 장소가 없을 것 같습니다.\n\n정말 기대되는 세션이에요. 온라인으로 보시는 분들은 작은 화면이라 죄송하지만, 현장에 계신 분들은 이 멋진 영상들을 **거대한 영화관 스크린**으로 경험하시게 됩니다.", "en": "Good morning! A dark movie theater is perfect for a session about video. Sorry to those online on a small screen — in the room you get these videos on a giant cinema screen."}, "e": 28}, {"type": "say", "sp": "naomi", "t": 28, "text": {"ko": "저는 Naomi Moneypenny입니다. 오늘은 영상을 대규모로 다루는 방법, 그리고 저희가 **fal**과 맺은 멋진 파트너십에 대해 이야기하려고 합니다.\n\n멋진 데모도 보시게 될 거고, fal의 CEO인 **Burkay**, 그리고 그의 팀원인 **Lovis**와도 함께 이야기를 나눌 예정입니다.", "en": "I'm Naomi Moneypenny. Today is about video at scale and our partnership with fal — with demos, and conversations with fal CEO Burkay and his teammate Lovis."}, "e": 44}, {"type": "say", "sp": "naomi", "t": 44, "text": {"ko": "오늘 다룰 내용은 이렇습니다. 먼저 **멀티모달 창작**이 정말 무엇이 다른지, 핵심 트렌드는 무엇인지, 이미지·영상·오디오를 잇는 경험을 어떻게 생각해야 하는지, 그리고 저희가 그걸 어떻게 구현하고 있는지 보겠습니다.\n\n다음으로 **어떤 모델을 골라야 하는지**입니다. 지금 Foundry에는 fal과 함께 폭넓은 라인업이 있고, 앞으로 더 많이 추가될 예정입니다. 어떤 종류의 영상 모델이 여러분의 사용 사례에 맞는지 함께 생각해 보겠습니다.", "en": "First: what's really different about multimodal creation — trends and connected image/video/audio experiences. Then: which models to choose; Foundry already has a broad range with fal, with more coming, so we'll match video model types to use cases."}, "e": 75}, {"type": "term", "term": "Multimodal", "kr": {"ko": "멀티모달", "en": "multimodal"}, "body": {"ko": "텍스트 하나만이 아니라 이미지, 영상, 소리(오디오), 3D처럼 여러 형태(모달리티)의 데이터를 함께 이해하거나 만들어 내는 AI를 말합니다.\n\n글만 읽는 사람과, 글·사진·영상·음악을 모두 다루는 크리에이터의 차이라고 생각하시면 쉽습니다.\n\n이 세션에서는 ‘창작이 텍스트를 넘어 이미지→영상→오디오로 이어지는 흐름이 되었다’는 점이 핵심 메시지입니다.", "en": "AI that understands or generates several data types — text, image, video, audio, 3D — together. The session's thesis: creation now flows across these media."}}, {"type": "say", "sp": "naomi", "t": 75, "text": {"ko": "그리고 전체 **포트폴리오**도 살펴보겠습니다. 어떤 모델이 제공되는지, 그 모델들을 다른 모델과 어떻게 **조합**할 수 있는지 등을 다루고요.\n\n마지막으로 **라이브 데모**를 아주 많이 보여 드리겠습니다. 한 세션에 담을 게 많지만, 하나씩 차근차근 가 보겠습니다.", "en": "We'll also look at the overall portfolio — what models exist and how to combine them with others — and then lots of live demos. A lot to cover."}, "e": 96}, {"type": "section", "t": 96, "title": {"ko": "Foundry 모델 라인업과 멀티미디어 AI", "en": "The Foundry model lineup and multimedia AI"}, "lead": {"ko": "fal 이야기를 하기 전에, Naomi가 Microsoft Foundry가 이미 어떤 모델 생태계를 갖추고 있는지 큰 그림을 보여 줍니다. ‘모델이 많다’보다 ‘사용 사례에 맞게 고르고 조합할 수 있다’, 그리고 ‘이미지가 영상 제작의 출발점이 된다’는 트렌드가 포인트입니다.", "en": "Before fal, Naomi sets context: Foundry's 11,000+ model ecosystem, choice per use case, a common secure foundation, and the image-to-video trend."}}, {"type": "say", "sp": "naomi", "t": 96, "text": {"ko": "먼저 이것이 Foundry 안의 아주 훌륭한 라인업의 일부라는 점을 짚고 싶습니다. Foundry에서는 이미 **11,000개 이상의 모델**을 이용하실 수 있습니다. 그중에서도 오늘날 생성형 AI로 무엇을 할 수 있는지가 중요한 부분이죠.\n\n저희는 늘 최고의 **선택권**을 드리고 싶습니다. 단지 카탈로그에 모델이 많다는 게 아니라, 여러분의 구체적인 사용 사례에 어떻게 쓸 수 있는지, 각 모델이 어떤 시나리오에서 뛰어난지, 그리고 Foundry가 그걸 찾도록 어떻게 도와주는지가 핵심입니다.", "en": "This is part of a great lineup: Foundry already offers 11,000+ models. It's not just breadth — it's knowing which models excel at which scenarios for your use case, and Foundry helping you find that."}, "e": 128}, {"type": "shot", "t": 100, "cap": {"ko": "‘Foundry Models — 11,000+ models’ 슬라이드. 수많은 모델 제공사 로고가 하나의 카탈로그 아래 모여 있음을 보여 줍니다.", "en": "'Foundry Models — 11,000+ models' slide with many provider logos under one catalog."}, "img": "images/shot-01.jpg"}, {"type": "say", "sp": "naomi", "t": 128, "text": {"ko": "이렇게 보면 결국 **공통의 기반**이 하나로 모이는 겁니다. Foundry에서는 다양한 **보안 통제**, 여러분의 모든 배포를 가로질러 관리하는 **컨트롤 플레인**, 그리고 **Azure 스택**의 이점을 그대로 누리실 수 있습니다. 거기에 이제 이 멋진 기능들을 더하는 거고요.\n\n오늘은 영상 이야기를 많이 하겠지만, **조합**을 생각해 보세요. 추론 모델, 코딩 모델을 멀티모달 모델과 함께 쓸 수 있고, 이게 아주 강력한 개념이 됩니다.", "en": "It's a common foundation: security controls, a control plane across all your deployments, and the Azure stack. And you can combine reasoning and coding models with multimodal models."}, "e": 158}, {"type": "term", "term": "Foundry Models / model catalog", "kr": {"ko": "Foundry 모델 카탈로그", "en": "Foundry model catalog"}, "body": {"ko": "Microsoft Foundry는 기업이 AI 모델을 골라 쓰고, 배포하고, 관리하는 Azure의 플랫폼입니다. ‘Foundry Models’는 그 안에서 고를 수 있는 모델 목록(카탈로그)입니다.\n\n여러 브랜드 상품을 한 매장에서 같은 결제·보안 체계로 사는 대형 마트에 비유할 수 있습니다. 모델은 달라도 보안, 관리(컨트롤 플레인), 과금은 하나로 통일됩니다.\n\n세션에서는 이 카탈로그가 11,000개 이상이며, 여기에 fal의 영상 모델이 추가된다는 점이 중요합니다.", "en": "Foundry is Azure's platform to choose, deploy and govern AI models; Foundry Models is its catalog (11,000+), now adding fal's video models — one store, one security and billing model."}}, {"type": "say", "sp": "naomi", "t": 158, "text": {"ko": "이제 **멀티미디어 AI** 영역을 조금 생각해 보겠습니다. 지금의 창작은 한 가지 매체만이 아닙니다. **오디오, 이미지, 영상**을 함께 엮는 것이죠.\n\n그래서 Foundry 안에 이 모든 걸 하나로 모으는 플랫폼을 생각하게 된 겁니다. 여러분의 프로젝트가 무엇이든 이 모든 기능에 접근하실 수 있도록요.", "en": "Creation isn't one medium anymore — it brings audio, image and video together. Foundry is the platform that unifies all of that for whatever your project is."}, "e": 180}, {"type": "say", "sp": "naomi", "t": 180, "text": {"ko": "물론 정말 폭넓은 라인업이 있습니다. 오늘은 fal 이야기를 주로 하겠지만, 다른 훌륭한 모델도 많습니다. **Hugging Face**와의 파트너십을 통한 최고의 **오픈소스** 모델들, 그리고 중요한 **비공개(독점) 모델**들도 많죠. 그 조합을 생각하는 게 중요합니다.", "en": "We have a wide range: fal today, but also the best open-source models via our Hugging Face partnership and many important closed, proprietary models — and the combination matters."}, "e": 196}, {"type": "shot", "t": 180, "cap": {"ko": "‘What's available in Foundry today’ 슬라이드. 이미지(OpenAI GPT-image, BFL FLUX, Hugging Face를 통한 Tongyi Z-Image), 영상(Sora, NVIDIA Cosmos, fal을 통한 Kling·LTX·MiniMax), 3D(Microsoft TRELLIS), 오디오(MAI-transcribe, OpenAI GPT-live 모델, NVIDIA Parakeet, Qwen ASR) 모델이 정리되어 있습니다.", "en": "'What's available in Foundry today': image (GPT-image, FLUX, Z-Image via Hugging Face), video (Sora, NVIDIA Cosmos; Kling, LTX, MiniMax through fal), 3D (TRELLIS), audio (MAI-transcribe, GPT-live, Parakeet, Qwen ASR)."}, "img": "images/shot-02.jpg"}, {"type": "say", "sp": "naomi", "t": 196, "text": {"ko": "보시다시피 뛰어난 이미지 모델들이 있는데, 이 **이미지 모델이 영상 제작의 출발점**이 되는 경우가 많습니다.\n\n고객들과 일하면서 본 **핵심 트렌드** 중 하나가 바로 이겁니다. ‘이미 이미지가 잔뜩 있다, 이걸 영상 기능으로 살아 움직이게 하자’는 거죠. 그러면 처음부터 많은 제작 작업을 할 필요가 없어집니다.", "en": "Image models are often the starting point for video. A key trend I see with customers: 'I already have images — bring them to life with video,' avoiding a lot of creation work."}, "e": 218}, {"type": "term", "term": "Image-to-video", "kr": {"ko": "이미지→영상 생성", "en": "image-to-video"}, "body": {"ko": "한 장(또는 여러 장)의 이미지를 입력하면, 그 장면이 움직이는 짧은 영상을 만들어 주는 생성 방식입니다. 글만으로 영상을 만드는 text-to-video와 대비됩니다.\n\n잘 찍어 둔 제품 사진에 ‘카메라가 천천히 돌아가며 비추는’ 움직임을 입히는 것을 떠올리시면 됩니다.\n\n기업은 이미 가진 브랜드 이미지 자산을 재활용할 수 있어, 촬영 없이도 영상 콘텐츠를 빠르게 늘릴 수 있다는 점이 이 세션의 트렌드 포인트입니다.", "en": "Generating a short moving clip from one or more input images (vs. text-to-video). Lets companies reuse existing image assets to scale video without new shoots."}}, {"type": "say", "sp": "naomi", "t": 218, "text": {"ko": "그럼 조금 더 깊이 들어가 보죠. 이번에는 실제 **사용 사례**를 이야기하기 위해 Alex를 무대로 모시겠습니다. 고마워요, Alex.", "en": "Let's go deeper. To talk use cases, I'll bring Alex up. Thanks, Alex."}, "e": 231}, {"type": "beat", "t": 224, "text": {"ko": "Alex가 무대에 오르고, 화면이 ‘What our customers are doing’ 고객 사례 슬라이드로 바뀝니다.", "en": "Alex walks on; slides switch to 'What our customers are doing.'"}}, {"type": "section", "t": 231, "title": {"ko": "Alex: 네 가지 고객 사례", "en": "Alex: four customer stories"}, "lead": {"ko": "fal 발표 전에 ‘이미 Foundry에서 멀티모달 서비스를 운영 중인 고객’을 보여 주는 1막입니다. 개인화 영상(HyperCinema), 광고 시안(WPP), 영상 이해·재조합(Pixel Lab×Coldplay), 실시간 음성(CoStar) — 각각 규모와 숫자, 그리고 어떤 문제를 풀었는지에 주목해 들으세요.", "en": "Act one: customers already shipping multimodal on Foundry — personalized video, ad pre-visualization, video understanding/remix, and realtime voice. Listen for scale and the problem solved."}}, {"type": "say", "sp": "alex", "t": 231, "text": {"ko": "고마워요, Naomi. 저는 Alex입니다. 안녕하세요, 여러분.\n\n여기 Foundry에서 이미 멀티모달 경험을 **실제로 서비스하고 있는 고객 네 곳**을 소개하겠습니다. 이미지, 영상, 음성을 **개인화해서, 대규모로** 제공하고 있는 곳들입니다.", "en": "Thanks, Naomi — I'm Alex. Here are four customers already shipping multimodal experiences on Foundry: images, video and voice, personalized and at scale."}, "e": 244}, {"type": "say", "sp": "alex", "t": 244, "text": {"ko": "첫 번째는 **HyperCinema**입니다. Microsoft가 2025년 2월에 사례를 게재했죠. 뉴질랜드 스타트업인데, 아이디어가 이렇습니다. 여러분이 공간에 들어서는 순간, **여러분이 주인공인 쇼가 실시간으로 생성**되는 겁니다.\n\n첫 전시인 ‘Enter the Multiverse’는 오클랜드의 한 백화점을 통째로 채웠습니다.", "en": "First, HyperCinema (story published Feb 2025): a New Zealand startup generating a show in real time the moment you walk in, starring you. Their first exhibition, Enter the Multiverse, took over an Auckland department store."}, "e": 263}, {"type": "shot", "t": 245, "cap": {"ko": "HyperCinema 고객 인용문: ‘하루에 수십만 장의 초개인화 이미지와 영상을 생성한다… 브랜드 색상과 로고까지 맞추면서도 일관된 이야기를 만든다’ — 공동창업자 겸 CTO Gareth Hordyk.", "en": "HyperCinema quote by co-founder & CTO Gareth Hordyk: hundreds of thousands of hyper-personalized images and videos a day, coherent story, on-brand."}, "img": "images/shot-03.jpg"}, {"type": "say", "sp": "alex", "t": 263, "text": {"ko": "방문객마다 얼굴 스캔과 짧은 성격 퀴즈를 하고, 빠르면 **5분 만에** 이미지와 **30~45초짜리 영상**이 담긴 개인화 스토리를 받습니다. 브랜드의 세계관 안에 본인이 들어가 있는 거죠.\n\n사례 게재 당시 이들의 엔진은 완전 자동으로 **하루 이미지 50,000장, 영상 6,000편**을 만들고 있었습니다. 첫 미국 고객은 2024년 8월에 오픈했는데, 터치포인트가 15개, 그중 영상 경험이 2개였습니다.\n\n인용문에서 Gareth(자막상 ‘Geras’)가 말하듯, 어려운 부분은 **닮은 얼굴, 일관된 이야기, 브랜드 색상과 로고**를 대량으로, 그것도 한꺼번에 모두 맞추는 것입니다.", "en": "Each guest gets a face scan and a quick personality quiz, and in as little as five minutes receives a personalized story with images and 30–45 s videos. Their engine made 50,000 images and 6,000 videos a day, fully automated. First US client went live Aug 2024 with 15 touchpoints, two of them video. As Gareth says, the hard part is getting likeness, a coherent story, and brand colors and logos right at once, at volume."}, "e": 301}, {"type": "say", "sp": "alex", "t": 301, "text": {"ko": "다음은 **WPP**입니다. 2025년 6월, Sora가 Foundry의 Azure OpenAI에 들어온 직후, 저희는 WPP 산하 에이전시 **TNPM**의 사례를 게재했습니다.\n\n이들의 문제는 **초기 단계의 피칭**이었습니다. 큰 아이디어가 스톡 이미지와 거친 스토리보드로만 제시되다 보니, 일부는 고객이 보기도 전에 사장됐죠. 이제 Foundry API로 캠페인을 프로세스 초반부터 **완전한 애니메이션 영상으로 미리 시각화**할 수 있게 됐습니다.", "en": "Next, WPP: in June 2025, right after Sora arrived in Azure OpenAI in Foundry, we published the story of their agency TNPM. Early pitches were stock images and rough storyboards, and some ideas died before clients saw them. With the Foundry API they now pre-visualize campaigns as fully animated video early on."}, "e": 329}, {"type": "say", "sp": "alex", "t": 329, "text": {"ko": "예를 들어 한 **반려견 사료 브랜드**의 경우, 사용자가 자기 강아지 사진과 사연을 올리면 모델이 그 **반려견이 주인공인 맞춤형 애니메이션 영상**으로 만들어 줍니다.\n\n한 **쌀 브랜드**의 경우엔 브랜드 가이드라인을 모델에 넣으면 모델이 프롬프트를 작성하고, 레시피별·타깃별·언어별·플랫폼별 영상을 **일괄 생성**합니다.\n\nStuart Foy의 말을 빌리면, **버튼 하나 누르고 자리를 떴다가 돌아오면 새 영상 다섯 편**이 와 있는 겁니다.", "en": "For a dog food brand, users upload a photo and story of their dog and get a custom animated video starring their pet. For a rice brand, brand guidelines go to a model that writes prompts, then videos are batch-generated per recipe, audience, language and platform. As Stuart Foy puts it: press a button, walk away, come back to five new videos."}, "e": 356}, {"type": "say", "sp": "alex", "t": 356, "text": {"ko": "2025년 5월에는 시애틀 스튜디오 **Pixel Lab**과의 개발자 Q&A를 게재했습니다. Coldplay의 앨범 **‘Moon Music’** 비주얼 캠페인인 ‘A Film for the Future’의 **팬 리믹스 경험**을 만든 곳이죠.\n\n이 필름은 전 세계 아티스트들이 만든 **151개의 클립**으로 구성돼 있습니다. Pixel Lab은 모든 클립을 **Azure AI Video Indexer**로 돌리고, 모델이 각 장면을 텍스트로 묘사하게 했습니다. 그러자 클립들을 **의미와 감정으로 검색**할 수 있게 됐죠.", "en": "In May 2025 we published a Q&A with Pixel Lab, the Seattle studio behind Coldplay's fan remix experience for 'A Film for the Future,' the Moon Music visual campaign. The film is 151 clips from artists worldwide; Pixel Lab ran each through Azure AI Video Indexer and had a model describe every scene in text, making clips searchable by meaning and emotion."}, "e": 383}, {"type": "shot", "t": 365, "cap": {"ko": "Pixel Lab 인용문: ‘우리는 도구가 아니라 Coldplay의 비주얼·음악·팬의 입력이 함께하는 예술적 협업을 만들었다… Azure AI Foundry로 여러 모델을 시험해 볼 수 있었다’ — 창업자 Robby Ingebretsen.", "en": "Pixel Lab quote (founder Robby Ingebretsen): an artistic collaboration between Coldplay's visuals, music and fans; Azure AI Foundry let them try different models."}, "img": "images/shot-04.jpg"}, {"type": "say", "sp": "alex", "t": 383, "text": {"ko": "그다음 팬들이 자기 생각을 입력하면, **‘무드 링(mood ring)’ 시스템**이 그걸 색과 감정으로 매핑하고, 엔진이 **개인화된 영상 리믹스를 실시간으로** 조립합니다. 똑같은 리믹스는 하나도 없습니다.\n\n이 사례는 **반대 방향의 멀티모달**입니다. 영상을 대규모로 ‘이해’한 다음, 팬 한 명 한 명을 위해 새로운 무언가로 재조합하는 거죠.", "en": "Fans type their thoughts, a mood-ring system maps them to colors and emotions, and the engine assembles a personalized remix in real time — no two alike. This is multimodal in the other direction: understanding video at scale, then recombining it for each fan."}, "e": 402}, {"type": "term", "term": "Azure AI Video Indexer", "kr": {"ko": "영상 인덱싱(영상 이해) 서비스", "en": "video indexing service"}, "body": {"ko": "영상 속 장면, 사물, 음성, 텍스트 등을 자동으로 분석해 ‘무엇이 나오는지’를 검색 가능한 메타데이터로 만들어 주는 Azure 서비스입니다.\n\n수천 시간의 영상에 사서가 일일이 색인 카드를 붙여 주는 것과 비슷합니다.\n\nPixel Lab은 이걸로 151개 클립을 분석하고 장면을 글로 묘사해, ‘감정’으로 클립을 찾아 재조합할 수 있게 했습니다. 생성뿐 아니라 ‘이해’도 멀티모달의 한 축이라는 예시입니다.", "en": "An Azure service that analyzes video (scenes, objects, speech, text) into searchable metadata — like a librarian indexing hours of footage. Pixel Lab used it to make 151 clips searchable by emotion."}}, {"type": "say", "sp": "alex", "t": 402, "text": {"ko": "마지막 고객은 2025년 5월에 소개한 **CoStar Group**입니다. CoStar는 **homes.com**을 소유하고 있는데, 월 방문자가 **1억 명이 넘습니다**.\n\n이들은 필터를 하나하나 클릭하는 대신, 중개인과 대화하듯 집을 찾게 하고 싶었습니다. 답은 음성이었지만, 대화처럼 느껴질 만큼 **지연 시간(latency)이 낮아야** 했죠.\n\n그래서 Foundry의 **Realtime API 오디오 모델**과 **Mistral 3B**를 결합해 실시간 음성 검색을 만들었습니다. 팀은 속도가 ‘놀랍다’고 했고, 사용자는 사람과 이야기할 때처럼 **답변 도중에 끼어들 수도** 있습니다.", "en": "Last, CoStar Group (May 2025), owner of homes.com with 100M+ visitors a month. They wanted search to feel like talking to an agent, not clicking filters — voice, but only if latency felt conversational. They built realtime voice search with Realtime API audio models plus Mistral 3B, both in Foundry. The team called the speed incredible, and users can interrupt mid-answer."}, "e": 439}, {"type": "term", "term": "Realtime API (low-latency voice)", "kr": {"ko": "실시간 음성 API", "en": "realtime voice API"}, "body": {"ko": "음성을 받아 바로 음성으로 답하는, 지연 시간을 최소화한 대화형 AI 인터페이스입니다. 녹음→문자 변환→답변→음성 합성을 따로따로 하는 방식보다 훨씬 빠르게 반응합니다.\n\n전화 통화처럼 말이 끊기지 않고 오가고, 중간에 말을 끊어도 알아듣는 수준을 목표로 합니다.\n\nCoStar 사례에서는 작은 언어 모델(Mistral 3B)과 결합해 ‘대화처럼 느껴지는 속도’를 확보한 것이 핵심입니다.", "en": "A low-latency speech-in, speech-out interface that feels like a phone call, with interruption support. CoStar paired it with the small Mistral 3B model for conversational speed."}}, {"type": "say", "sp": "alex", "t": 439, "text": {"ko": "물론 이 사례들이 게재된 이후로 많은 것이 바뀌었습니다. 회사들도 발전했고 새 모델들도 나왔죠. 고객들이 Foundry로 다음에 무엇을 만들지 정말 기대됩니다.\n\n이제 fal과의 멋진 파트너십 이야기를 위해 다시 Naomi에게 넘기겠습니다. 감사합니다.", "en": "A lot has changed since these were published — companies evolved and new models arrived. Excited to see what customers build next. Back to Naomi for the fal partnership."}, "e": 455}, {"type": "section", "t": 455, "title": {"ko": "2막: fal 파트너십 발표", "en": "Act two: announcing fal on Foundry"}, "lead": {"ko": "고객 사례(1막)에서 ‘앞으로 얼마나 더 갈 수 있나’(2막)로 넘어가는 전환점입니다. Naomi가 fal의 CEO Burkay를 소개하고, fal의 영상 모델이 Foundry에 퍼스트파티 Azure 서비스로 들어온다는 이번 세션의 핵심 발표를 합니다.", "en": "Transition from act one to act two: Naomi introduces fal CEO Burkay Gur and the key announcement — fal's video models in Foundry as a first-party Azure service."}}, {"type": "say", "sp": "naomi", "t": 455, "text": {"ko": "정말 멋지네요, 고마워요 Alex. 훌륭한 고객 사례들이었고, 이미 대단한 작업들이 이루어졌죠. 이제 fal과의 파트너십으로 여기에 **날개를 달게** 됩니다.\n\n정리하면 **1막**은 고객들이 이미지, 오디오, 음성으로 이미 무엇을 만들고 있는지였고, 이제는 **그보다 얼마나 더 멀리 갈 수 있는지** 보려는 겁니다. 창작이 어떻게 **멀티모달이 되어 가는지**, 그리고 그 모든 기능을 여러분께 한데 모아 드리기 위해 저희가 얼마나 애쓰고 있는지요.", "en": "Thanks, Alex — great examples, and now we supercharge them with fal. Act one was what customers already build with image, audio and voice; now we see how much further we can go as creation becomes multimodal, bringing all those capabilities together for you."}, "e": 485}, {"type": "say", "sp": "naomi", "t": 485, "text": {"ko": "그럼 무대로 모시겠습니다. fal의 공동창업자이자 CEO인 **Burkay Gur**입니다.\n\nfal을 시작한 게 2021년이었죠, Burkay? (네.) 공동창업자 Gorkem(자막상 ‘Gorcom’, 확인 필요)과 함께 정말 대단한 여정을 걸어왔고, 그전에는 **Coinbase에서 머신러닝**을 구축하셨죠.\n\n이제 fal은 영상을 비롯한 여러 생성 모델의 **인프라**를 운영하면서, 개발자와 오디오·영화 제작자들을 위해 **3D 모델**까지 제공하고 있습니다.", "en": "Please welcome Burkay Gur, co-founder and CEO of fal, which he started in 2021 with his co-founder (Gorkem — caption unclear), after building ML at Coinbase. fal now runs infrastructure for video and more, including 3D models for developers, audio and movie producers."}, "e": 519}, {"type": "beat", "t": 494, "text": {"ko": "Burkay가 무대에 올라 Naomi 옆에 섭니다. 화면에는 ‘ACT TWO — Creation is becoming multimodal’ 슬라이드.", "en": "Burkay joins Naomi on stage; slide reads 'Act two — Creation is becoming multimodal.'"}}, {"type": "say", "sp": "naomi", "t": 519, "text": {"ko": "이 이야기를 꼭 하고 싶었는데요, **이번 달 초에 저희 파트너십을 발표**했습니다. 정말, 정말 신나요. 야호! (웃음) 죄송해요. 여러분도 저희만큼 신나셨으면 좋겠네요.\n\n정말 대단한 파트너십이고, **업계 전체**에 의미 있는 일이라고 생각합니다.", "en": "Earlier this month we announced our partnership — I'm thrilled. Yay! (laughter) It's an incredible partnership, an industry-wide moment."}, "e": 534}, {"type": "say", "sp": "naomi", "t": 534, "text": {"ko": "fal을 잘 모르시는 분들을 위해 짧은 소개 영상을 틀어 드리려고 했는데요… 잘 될 줄 알았는데, Alex, 와서 **노트북 잠금 좀 풀어 주세요**. (웃음)\n\n그동안 Burkay와 먼저 이야기를 나누고, 영상은 그 뒤에 보죠. 괜찮습니다.", "en": "For those new to fal I wanted to play a short video — but Alex, I need you to unlock your laptop. Meanwhile, let's talk with Burkay first and play it afterward."}, "e": 557}, {"type": "beat", "t": 541, "text": {"ko": "fal 소개 영상 첫 화면(‘fal is making creative generation 10x faster’)이 떴지만 Alex의 노트북이 잠겨 재생되지 않습니다. 화면은 곧 발표 슬라이드로 넘어갑니다.", "en": "The fal video's title frame appears but won't play — Alex's laptop is locked. The screen moves on to the announcement slide."}}, {"type": "shot", "t": 556, "cap": {"ko": "발표 슬라이드 ‘Announcing — fal on Microsoft Foundry: fal 카탈로그의 영상 모델이 이제 Foundry Models에서 퍼스트파티 Azure 서비스로, Public Preview로 즉시 이용 가능’ (aka.ms/falonmicrosoftfoundry/blog). 이번 세션의 핵심 발표입니다.", "en": "Announcement slide: 'fal on Microsoft Foundry — video models from fal's catalog, now in Foundry Models as a first-party Azure service. Available now as public preview.' aka.ms/falonmicrosoftfoundry/blog."}, "img": "images/shot-05.jpg"}, {"type": "term", "term": "First-party Azure service / public preview", "kr": {"ko": "퍼스트파티 Azure 서비스 / 퍼블릭 프리뷰", "en": "first-party Azure service / public preview"}, "body": {"ko": "‘퍼스트파티’는 외부 마켓플레이스 상품이 아니라 Microsoft가 직접 Azure 서비스로 제공한다는 뜻입니다. 계약, 과금, 보안·규정 준수, 지원을 Azure 체계 그대로 받습니다.\n\n남의 가게에 입점한 상품이 아니라, 백화점이 직접 책임지고 파는 자체 상품 코너에 비유할 수 있습니다.\n\n‘퍼블릭 프리뷰’는 누구나 써 볼 수 있지만 정식 출시(GA) 전 단계라는 의미입니다. 세션 설명에 따르면 fal의 영상 모델이 이 형태로 Foundry Models에 들어왔습니다.", "en": "Offered by Microsoft as a native Azure service (Azure billing, security, compliance, support) rather than a third-party listing; public preview means open to all but pre-GA."}}, {"type": "say", "sp": "naomi", "t": 557, "text": {"ko": "이건 Foundry에게 정말 **큰 순간**입니다. 매일 무언가를 만드는 분들을 실제로 돕는 일이니까요. Burkay, 회사에 대해, 그리고 사람들이 어디로 향하고 있는지 조금 들려주세요.", "en": "This is a big moment for Foundry, helping people who build every day. Burkay, tell us about the company and where people are heading."}, "e": 568}, {"type": "section", "t": 568, "title": {"ko": "Burkay: fal은 어떤 회사인가", "en": "Burkay: what fal is"}, "lead": {"ko": "fal의 CEO가 직접 회사의 정체성과 출발점을 설명합니다. ‘생성형 미디어’라는 말을 만든 배경, 왜 LLM이 아니라 이미지·영상에 걸었는지, 그리고 ‘빠른 추론’이라는 강점이 무엇인지 들어 보세요.", "en": "Burkay explains fal: an inference platform for generative media, why they bet on visual models over LLMs, and their core strength — making models run fast."}}, {"type": "say", "sp": "burkay", "t": 568, "text": {"ko": "불러 주셔서 정말 감사합니다. 저는 Burkay이고, fal의 공동창업자 중 한 명입니다.\n\nfal을 모르시는 분들께 말씀드리면, fal은 **생성형 미디어(generative media)를 위한 추론 플랫폼**입니다. 이 ‘생성형 미디어’라는 용어는 사실 저희가 **약 3년 전에 만든** 말인데요, 그때는 모델이 많지 않았습니다. 거의 하나뿐이었죠.\n\n여러분도 **Stable Diffusion**을 아실 텐데, 그게 초창기 모델 중 하나였고, OpenAI의 **DALL-E**도 있었습니다. 그게 이 분야의 탄생이었죠.", "en": "Thanks for having me. I'm Burkay, a co-founder of fal — an inference platform for generative media. We coined 'generative media' about three years ago, when there was basically one model: Stable Diffusion, plus OpenAI's DALL-E. That was the birth of the space."}, "e": 604}, {"type": "term", "term": "Generative media", "kr": {"ko": "생성형 미디어", "en": "generative media"}, "body": {"ko": "AI가 텍스트 대신 이미지, 영상, 음성·음악, 3D 같은 ‘미디어 콘텐츠’를 만들어 내는 분야를 말합니다. Burkay에 따르면 fal이 약 3년 전에 이 용어를 처음 쓰기 시작했습니다.\n\n챗봇이 ‘글 쓰는 AI’라면, 생성형 미디어는 ‘사진작가·영상감독·사운드 디자이너 역할을 하는 AI’라고 볼 수 있습니다.\n\n세션 전체가 이 영역을 기업 규모로 운영하는 방법을 다룹니다.", "en": "AI that generates media — images, video, audio, 3D — rather than text. fal says it coined the term about three years ago."}}, {"type": "say", "sp": "burkay", "t": 604, "text": {"ko": "그 당시 저희는 좀 더 **범용적인 머신러닝 모델**을 돌리는 데 집중하고 있었습니다. LLM 이전, 이미지·영상 모델 이전의 시대였죠.\n\n저희 생각은 이랬습니다. LLM은 분명 놀랍고, 추론과 지능이라는 놀라운 미래를 약속하고 있다. 하지만 **우리가 인터넷에서 소비하는 대부분은 시각적인 콘텐츠**다.\n\n그래서 이 분야를 보면서, **이미지 모델도 LLM과 같은 궤적**을 따라갈 거라고 확신했고, 이미지 모델에 집중하기로 했습니다.", "en": "Back then we ran more generic ML models — pre-LLM, pre-image/video era. LLMs promised reasoning and intelligence, but most of what we consume online is visual. We were sure image models would follow the LLM trajectory, so we focused on them."}, "e": 646}, {"type": "say", "sp": "burkay", "t": 646, "text": {"ko": "저희가 정말 잘하는 건 이런 모델들을 가져다가 **정말, 정말 빠르게 돌아가게** 만드는 것입니다. 동시에 **아주 다양한 사용 사례**를 지원하고요.\n\n미디어·엔터테인먼트, 디자인, 생산성 도구 등 여러 산업과 일하고, 이커머스와 광고도 합니다. 그중 일부 사례는 오늘 다룰 겁니다.\n\n전반적으로 이 분야가 성장하고 기업들이 이 기술을 도입하는 모습이 놀랍습니다. 처음엔 재미로 쓰는 **장난감**처럼 보였지만, 지금은 **콘텐츠 스택 전체를 생성형 미디어로 전환**하는 회사들이 있습니다.", "en": "What we excel at is making these models run really fast while supporting a wide variety of use cases — media and entertainment, design, productivity, e-commerce, ads. What looked like a toy is now something companies use to transform their whole content stack."}, "e": 693}, {"type": "term", "term": "Inference platform", "kr": {"ko": "추론 플랫폼", "en": "inference platform"}, "body": {"ko": "‘추론(inference)’은 이미 학습된 AI 모델에 입력을 넣어 실제 결과(이미지, 영상 등)를 뽑아내는 단계입니다. 추론 플랫폼은 이 과정을 GPU 서버 위에서 빠르고 안정적으로, 대규모로 돌려 주는 서비스입니다.\n\n레시피(모델)는 남이 만들었어도, 주문이 몰릴 때 빠르게 요리를 내보내는 주방 운영이 따로 필요한 것과 같습니다.\n\nfal의 강점은 이 ‘주방 운영’, 즉 모델을 매우 빠르게 실행하는 데 있습니다.", "en": "Inference = running a trained model to produce outputs. An inference platform runs this fast and reliably at scale on GPUs — fal's core strength."}}, {"type": "section", "t": 693, "title": {"ko": "왜 지금 멀티미디어 AI인가: 모델 선택과 생태계", "en": "Why multimedia AI now: model choice and ecosystem"}, "lead": {"ko": "Naomi와 Burkay가 텍스트·코드 모델 너머의 의미를 짚고, 생성형 미디어에서는 모델 ‘선택’과 ‘조합’이 왜 더 중요한지 이야기합니다. 마지막엔 앞서 멈췄던 fal 소개 영상이 재생되니, fal 플랫폼의 핵심 기능 목록으로 활용하세요.", "en": "Naomi and Burkay discuss why media AI matters beyond text/code, why model choice and routing matter more here, then the fal intro video finally plays."}}, {"type": "say", "sp": "naomi", "t": 693, "text": {"ko": "정말 좋은 지적이에요. 그래서 제가 이 일에 이렇게 신나는 겁니다. 세상은 그동안 **텍스트, 추론, 코드 모델**에 너무 집중해 왔잖아요. 그런데 그건 세상 데이터의 **아마 10% 정도**일 겁니다. 훨씬 더 많은 일이 일어나고 있죠.\n\n결국 **우리의 모든 감각**을 이해하는 겁니다. 이미지, 오디오, 영상 생성까지요. 텍스트·추론·코드 모델에서 봤던 RAG 스택과 워크플로 같은 것들이 이제 **멀티미디어 AI의 세계에도 도착**하고 있습니다.\n\n그래서 저는 지금이 아주 **중요한 전환점**이라고 봅니다. 지능은 이미 어디에나 있고, 이제 또 다른 **최전선 생태계**는 이미지 생성, 오디오 생성, 그리고 그 모든 콘텐츠를 새롭게 이해하는 일입니다.", "en": "That's why I'm excited: the world has focused on text, reasoning and code models — maybe 10% of the world's data. It's about all our senses: image, audio, video. The RAG stacks and workflows we saw for text are now arriving for multimedia AI. Intelligence is ubiquitous; the next frontier is generating and understanding images, audio and video."}, "e": 742}, {"type": "say", "sp": "burkay", "t": 742, "text": {"ko": "맞습니다. 그리고 여기서 정말 중요한 건 **모델 선택**이라고 생각합니다. 생성형 미디어 분야의 모델 다양성을 보면, 대략 **10배는 더 다양**하다고 말씀드릴 수 있어요.\n\n모달리티가 훨씬 많기 때문입니다. 이미지만 있는 게 아니라 이미지 생성, 이미지 편집, 영상 생성, 영상 편집이 있고, **3D**와 3D 부품을 움직이게 하는 **3D 리깅**도 있습니다. **오디오** 안에도 효과음, TTS(텍스트→음성), STT(음성→텍스트) 등 열 가지는 되는 영역이 있죠.\n\n(Naomi: 언어 지원도 다 있고요.) 네, 모든 언어 지원까지요.", "en": "Absolutely — model choice matters. Generative media is roughly 10x more diverse: image generation and editing, video generation and editing, 3D and 3D rigging, and within audio a dozen things like sound effects, text-to-speech, speech-to-text. (Naomi: and all the language support.) Yes."}, "e": 787}, {"type": "say", "sp": "burkay", "t": 787, "text": {"ko": "그래서 전반적으로 보면, 사용 사례가 점점 **복잡**해지고 있고, 특히 엔터프라이즈 사용 사례에서는 사람들이 **여러 모델을 함께 써야** 합니다.\n\n아마 Naomi도 이런 걸 보셨을 텐데, Foundry의 기본 전제도 바로 이런 **선택을 가능하게** 하는 것이라고 생각합니다.", "en": "Use cases are increasingly complex, and enterprises especially have to use many models. I think Foundry's whole premise is enabling that choice."}, "e": 813}, {"type": "say", "sp": "naomi", "t": 813, "text": {"ko": "맞아요, 정확합니다. 그래서 저희에게 **생태계**가 정말 중요합니다. 11,000개 모델이 있고, 이제 그중 몇 개를 fal로 시작해서 들여오는 거죠.\n\n저는 이걸 **선택 + 라우팅**이라고 생각합니다. 모델만 고르게 하는 게 아니라, 에이전트와 오케스트레이션을 생각할 때 ‘세상의 훌륭한 **추론 제공자(inference provider)**들을 어떻게 다 활용할까’까지요. 그 선택권도 Foundry로 가져오고 싶습니다.\n\n즉 ‘이 모델들에 접근할 수 있다’에 그치지 않고, **내 추론 제공자를 직접 고르고**, 그걸 Foundry 안에서 쓰고, 특정 워크플로에 맞게 **커스터마이즈**할 수 있다는 겁니다.", "en": "Exactly — ecosystem matters. There are 11,000 models; we're bringing a few, starting with fal. It's choice plus routing: for agents and orchestration, using all the great inference providers out there. Not just access to models, but choosing your own inference provider in Foundry and customizing for your workflows."}, "e": 850}, {"type": "say", "sp": "naomi", "t": 850, "text": {"ko": "이게 정말 중요한 부분이고, 이 모든 걸 텍스트·추론·코드 영역에서 일어나는 일과 결합하면 **놀라운 새 워크플로**가 열립니다. 정말 기대돼요.\n\n자, fal을 잘 모르시는 분들을 위해 이제 짧은 소개 영상을 틀어 보겠습니다.", "en": "Combine all that with what's happening in text, reasoning and code, and you unlock incredible new workflows. Now, for those new to fal, let's play the intro video."}, "e": 968}, {"type": "beat", "t": 872, "text": {"ko": "(Alex의 노트북 잠금이 풀려) fal 소개 영상이 재생됩니다. 내레이션: fal은 **창작 생성을 10배 빠르게** 만든다. 이미지·영상·오디오 생성을 앱에 바로 통합하는 올인원 생성형 미디어 솔루션. **단일 API로 1,000개 이상의 프로덕션급 모델**, fal 자체 추론 엔진으로 구동되는 실시간·초고속 경험. 오픈소스와 독점 생태계를 아우르는 모델 갤러리에서 사용 사례별 최고 모델을 고르고, fal 워크플로로 모델들을 엮어 제작 파이프라인을 만든다.", "en": "The fal intro video now plays: fal makes creative generation 10x faster; one API to 1,000+ production-ready models; real-time generation on fal's proprietary inference engine; a gallery spanning open-source and proprietary models; workflows chaining image, video and audio models."}}, {"type": "shot", "t": 905, "cap": {"ko": "fal 소개 영상 중 ‘Proprietary’ 토글 화면. Grok, Kling, Sora, Seedance, Veo, Nano Banana 등 독점 모델 이름이 떠다니며, 오픈소스와 독점 모델을 한 곳에서 고를 수 있음을 보여 줍니다.", "en": "fal video: a 'Proprietary' toggle with floating model names (Grok, Kling, Sora, Seedance, Veo, Nano Banana) — open and proprietary models in one gallery."}, "img": "images/shot-06.jpg"}, {"type": "beat", "t": 912, "text": {"ko": "영상 계속: fal 샌드박스에서 여러 모델로 **동시에 생성해 가격·속도·결과를 나란히 비교**. 새 모델이 출시되면 추가 통합 없이 API로 즉시 접근. 초개인화 광고의 콘셉트·스토리보드·다듬기, 커머스의 개인화 상품 이미지와 **가상 피팅**, 크리에이터용 편집·업스케일·리스타일 도구. 엔터프라이즈급 보안과 사용자 관리, **최대 10배 빠른 추론, 99.99% 가동률**, 엔터프라이즈 지원 — ‘fal은 생성형 미디어를 프로덕션에서 운영하는 팀을 위해 만들어졌다.’", "en": "Video continues: sandbox to compare price, speed and output across models; instant API access to new models; personalized ads, product imagery and virtual try-on, edit/upscale/restyle tools; enterprise privacy and security, up to 10x faster inference, 99.99% uptime, enterprise support — 'built for teams running generative media in production.'"}}, {"type": "section", "t": 968, "title": {"ko": "Foundry에 들어온 fal의 세 가지 영상 모델 패밀리", "en": "Three fal video model families on Foundry"}, "lead": {"ko": "회사 소개를 마친 뒤, 이번 세션에서 발표된 새 영상 모델 세 가지(Kling Video v3, MiniMax H3, LTX-2.5)를 하나씩 짚어 봅니다. Naomi가 묻고 Burkay가 답하는 형식으로, 각 모델이 어떤 용도에 맞는지 — 품질·속도·비용·제어력의 차이 — 를 들어 보세요. 핵심 메시지는 '모델 선택권'입니다.", "en": "After the company intro, Naomi and Burkay walk through the three newly announced model families — Kling Video v3, MiniMax H3 and LTX-2.5 — and what use case each fits (quality, speed, cost, control). The theme is model choice."}}, {"type": "say", "sp": "naomi", "t": 968, "text": {"ko": "좋습니다. 이제 회사와 전체 그림은 어느 정도 익숙해지셨을 테니, fal과 함께 Foundry에 올라온 **세 가지 모델 패밀리**를 깊이 들어가 보겠습니다. 각각 무엇이 좋은지, 내 용도에는 어떻게 생각하면 되는지 이야기해 보죠.\n\n먼저 Kling입니다. **Pro, Standard, Turbo**가 있는데요, Burkay, 이건 어떻게 생각하면 될까요?", "en": "Now let's dive into the three model families we have on Foundry with fal — what makes them good and how to think about them for your use case. First, Kling: Pro, Standard and Turbo. Burkay, how should people think about these?"}, "e": 990}, {"type": "shot", "t": 985, "cap": {"ko": "'Announcing: New video models from fal' 슬라이드. Kling Video v3(Pro·Standard·Turbo), MiniMax H3(H3 Max·H3 Turbo), LTX-2.5(Pro·Fast) 세 패밀리가 Foundry에 새로 추가됐다는 발표입니다.", "en": "Announcement slide: Kling Video v3 (Pro, Standard, Turbo), MiniMax H3 (H3 Max, H3 Turbo) and LTX-2.5 (Pro, Fast) are new on Foundry."}, "img": "images/shot-07.jpg"}, {"type": "say", "sp": "burkay", "t": 990, "text": {"ko": "Kling은 꽤 **하이엔드, 프로페셔널급** 영상 모델이라고 할 수 있습니다. 그 안에 Pro, Standard, Turbo 같은 변형이 있고요.\n\nTurbo는 훨씬 빠르지만 품질이 조금 떨어지기 시작합니다. 그래서 초안 작업이나, 정말 대량·저비용 용도에 쓰시면 됩니다. Standard는 품질이 조금 더 올라가는, 중간 지점이고요.", "en": "Kling is a high-end, professional-grade video model with variants. Turbo is much faster but quality degrades a bit — good for drafting and high-volume, low-cost use. Standard sits in the middle with more quality."}, "e": 1023}, {"type": "say", "sp": "burkay", "t": 1023, "text": {"ko": "그리고 Pro는 기본적으로 **2K**로 나오고, 원하면 **4K까지 업스케일**할 수도 있습니다. 아주 높은 품질과 해상도, 훌륭한 물리 표현과 일관성까지 갖춘, 말 그대로 프로급이죠.\n\n예를 들어 슈퍼볼 같은 데 내보낼 광고를 만든다면, 바로 이 Kling 모델로 작업을 시작하시면 됩니다.", "en": "Pro gives you essentially 2K, upscalable to 4K — very high quality and resolution, great physics and consistency. Truly professional grade: if you're building, say, a Super Bowl ad, you can start working with Kling."}, "e": 1051}, {"type": "say", "sp": "naomi", "t": 1051, "text": {"ko": "정말 멋지네요. 그런 성능과 접근성을 갖게 된다는 게 대단하죠. 다음은 물론 **MiniMax H3**입니다. 이 모델에선 정말 좋은 작업을 하셨고, 추가 학습(post-training)도 많이 하셨다고 알고 있는데요, 소개해 주세요.", "en": "Having that power and accessibility is incredible. Next, MiniMax H3 — I know you did great work there, including post-training. Tell us about it."}, "e": 1063}, {"type": "say", "sp": "burkay", "t": 1063, "text": {"ko": "Kling은 **클로즈드 소스**입니다. 반면 MiniMax H3는 **오픈 소스 모델**인데요, 요즘 많은 기업들이 오히려 이쪽을 선호합니다. 락인이 덜하고, 커스터마이즈할 여지가 더 많으니까요.\n\nMiniMax H3는 정말 특별합니다. 처음에는 좀 **과소평가**됐던 것 같아요. 그런데 저희 리서치·엔지니어링 팀이 직접 만져 보니, 실제로는 엄청나게 강력한 모델이라는 걸 알게 됐습니다.", "en": "Kling is closed source; MiniMax H3 is open, which many enterprises now prefer — less lock-in, more customizability. H3 is really special: it was under-hyped at first, but when our research and engineering teams dug in, we found it extremely powerful."}, "e": 1096}, {"type": "term", "term": "Open vs. closed models (open weights)", "kr": {"ko": "오픈 모델 vs 클로즈드 모델", "en": "Open vs. closed models"}, "body": {"ko": "클로즈드 모델은 개발사가 모델 내부(가중치)를 공개하지 않고 API로만 쓰게 하는 방식입니다. 오픈 모델은 가중치가 공개돼 있어서, 누구나 내려받아 들여다보고 고치고 다시 학습시킬 수 있습니다.\n\n비유하면 클로즈드는 '완성된 요리를 주문해 먹는 것', 오픈은 '레시피와 재료를 통째로 받아 내 입맛대로 바꾸는 것'에 가깝습니다.\n\n이 세션에서 Burkay는 오픈 모델이 락인이 적고, 속도 최적화·새 기능 추가·자사 IP 학습 같은 커스터마이즈가 가능해서 기업들이 선호한다고 설명합니다.", "en": "Closed models are used only through an API; open models publish their weights so anyone can inspect, optimize and retrain them. Here Burkay says enterprises like open models for less lock-in and customization."}}, {"type": "say", "sp": "burkay", "t": 1096, "text": {"ko": "연구 쪽 용어로 말하면 이 모델은 **'용량(capacity)'이 크다**고 합니다. 꽤 큰 모델인 데다, 많은 컴퓨트와 데이터로 학습됐거든요. 그래서 이 베이스 모델을 아주 다양한 방식으로 활용할 수 있습니다.\n\n이 모델에 새 기능을 덧붙일 수 있다는 거죠. 예를 들어 **키프레임 지원**이 필요하다거나, 애니메이션 회사라서 레퍼런스를 특정한 방식으로 넣고 싶다면, 이 베이스 모델로 그걸 만들 수 있습니다. 저희 리서치 팀은 이 모델을 가져다 그런 특정 요구에 맞게 **추가 학습(post-training)**하는 데 아주 능숙해졌습니다.", "en": "In research terms it has a lot of capacity — a fairly large model trained with lots of compute and data — so the base model can be used in many ways. You can add capabilities like keyframe support or custom reference inputs for animation, and our research team has gotten very good at post-training it for such needs."}, "e": 1139}, {"type": "say", "sp": "burkay", "t": 1139, "text": {"ko": "또 다른 요구는 **자체 IP, 자체 캐릭터**를 지원하는 겁니다. 사람들이 다루는 새로운 IP 중에는 모델이 모르는 것들이 많잖아요. 그래서 추가 학습을 한 번 돌리면, 이런 새 캐릭터를 아주 세밀한 디테일까지 지원하게 만들 수 있습니다.", "en": "Another need is supporting your own IP and characters that the models don't know. A post-training run lets the model support those new characters in fine detail."}, "e": 1160}, {"type": "term", "term": "Post-training / fine-tuning", "kr": {"ko": "추가 학습(포스트 트레이닝·파인튜닝)", "en": "Post-training / fine-tuning"}, "body": {"ko": "이미 크게 학습된 '베이스 모델'에 특정 데이터를 더 학습시켜, 원하는 능력이나 스타일을 덧입히는 작업입니다.\n\n신입 사원(베이스 모델)에게 우리 회사 업무 매뉴얼과 캐릭터 설정집을 따로 교육시키는 것과 비슷합니다.\n\n여기서는 키프레임 입력 같은 새 기능을 붙이거나, 모델이 모르는 자사 캐릭터·IP를 정확히 그리게 만드는 용도로 소개됩니다. 가중치가 공개된 오픈 모델이라 가능한 일입니다.", "en": "Further training a large base model on specific data to add capabilities or teach your own characters/IP — possible here because the weights are open."}}, {"type": "say", "sp": "burkay", "t": 1160, "text": {"ko": "뒤에서 더 이야기하겠지만, 저희는 이 모델을 **훨씬 빠르게 돌아가도록** 만들기도 했습니다. 그게 오픈 소스의 또 다른 장점이에요. 모델 내부를 들여다보고 어떻게 최적화할지 찾아낼 수 있으니까요.\n\n그래서 H3의 용도를 정리하면, 품질은 Kling에 **거의 맞먹는데 속도는 20배쯤 빠릅니다**. 정말 대량·저지연 용도에 쓸 수 있죠.", "en": "We also made it run much faster — another beauty of open source: you can look inside and optimize. So H3's quality is almost as good as Kling but about 20x faster, for high-volume, low-latency use cases."}, "e": 1195}, {"type": "say", "sp": "burkay", "t": 1195, "text": {"ko": "그리고 멋진 점은, 크리에이터 입장에서 이렇게 빨리 반복할 수 있으면 일종의 **몰입(flow) 상태**에 들어가게 된다는 겁니다. 생성해 보고 어떤 부분이 마음에 안 들면 다시 생성하면 되는데, 그게 **몇 초**밖에 안 걸리거든요. 정말 강력합니다.", "en": "And for creatives, iterating that fast puts you in a flow state: if you don't like part of a generation, you regenerate in a few seconds. Really powerful."}, "e": 1217}, {"type": "say", "sp": "naomi", "t": 1217, "text": {"ko": "정말 놀랍네요. 그리고 마지막으로 **LTX**를 이야기해 보죠. 이건 완성도 높은 결과물과 빠른 반응성이 특징인 것 같은데, 어디에 최적화된 모델이라고 보시나요?", "en": "Incredible. Last, LTX — it's about polished output and fast responsiveness. What is it optimized for?"}, "e": 1226}, {"type": "say", "sp": "burkay", "t": 1226, "text": {"ko": "LTX는 대단한 모델입니다. 품질도 물론 좋지만, 이들의 초점은 정말 **제어력(controllability)**에 있습니다. 그래서 주로 **VFX 스튜디오**, 대형 영화 스튜디오처럼 아주 특수한 VFX 워크플로를 가진 곳을 겨냥하죠.\n\n이것도 **오픈 모델**입니다. 그래서 모델을 말하자면 분해해서, 원하는 방식 그대로 쓸 수 있어요. 대형 스튜디오가 이 모델을 골라 자기 워크플로에 딱 원하는 모습으로 통합할 수 있는 거죠.\n\n즉, 한 번에(one-shot) 그럴듯한 결과를 뽑는 모델이라기보다는, '이건 고급 도구고, 내 워크플로 일부에 통합해 쓸 수 있다'에 가깝습니다.", "en": "LTX has quality, but its focus is controllability. It targets VFX and large movie studios with very particular workflows. It's also open, so you can break it apart and use it exactly as you want, integrating it into studio pipelines. Less a one-shot 'decent output' model, more an advanced tool for parts of your workflow."}, "e": 1285}, {"type": "term", "term": "VFX (visual effects)", "kr": {"ko": "VFX(시각 특수효과)", "en": "VFX"}, "body": {"ko": "영화·광고에서 실제로 촬영하기 어려운 폭발, 마법, 가상 배경 등을 컴퓨터로 만들어 넣는 작업입니다.\n\n여러 레이어를 쌓고 하나하나 정밀하게 조정하는 전문 공정이라, '한 방에 그럴듯한 영상'보다 '세밀한 제어'가 더 중요합니다.\n\n그래서 LTX는 이런 스튜디오 파이프라인에 끼워 넣는 고급 도구로 소개되고, Kling은 VFX 같은 연출 장면에 강하다고 언급됩니다.", "en": "Computer-made effects (explosions, virtual sets) built in precise layers — so studios value fine control over one-shot results."}}, {"type": "say", "sp": "naomi", "t": 1285, "text": {"ko": "정말 멋집니다. 여기서 핵심은 결국 **모델 선택권**이라고 생각해요. 클로즈드 모델도 있고, 오픈 모델도 있고, 예를 들어 MiniMax처럼 fal이 직접 손본 작업도 있죠.\n\n고객이 원하는 방식에 따라 쓸 수 있는 훌륭한 능력의 폭을 갖춰 두는 것이죠. 빠르고 가볍게 하고 싶으면 그렇게 하면 되고, 워크플로에 깊이 통합해야 하면 그것도 가능합니다. 이런 선택지를 드리게 돼서 정말 기쁩니다.", "en": "The big point is model choice: closed models, open models, and work you've done on MiniMax. A broad array of capabilities — quick and fast, or deeply integrated into workflows. I'm excited about this choice."}, "e": 1311}, {"type": "section", "t": 1311, "title": {"ko": "극장 스크린 위 데모 릴: 생성 영상과 프롬프트", "en": "Demo reel: generated videos and their prompts"}, "lead": {"ko": "이제 각 모델로 실제 생성한 영상을 극장 스크린에 틀어 보며, 프롬프트와 함께 Burkay의 해설을 듣습니다. 속도(2초 영상이 6개월 전 1분 → 지금 1초), 비용 범위(초당 1센트 미만 ~ 1달러), 그리고 Kling·Microsoft 협력에 따른 미국 내 호스팅이 핵심 포인트입니다.", "en": "The team plays videos generated with each model alongside their prompts, with Burkay's commentary on speed, cost ranges, and US-hosted Kling via the Kling–Microsoft partnership."}}, {"type": "say", "sp": "naomi", "t": 1311, "text": {"ko": "좋아요. 이제 이 모델들의 데모를 보면서 몇 가지 영역을 살펴보겠습니다.", "en": "Let's walk through some demos of these areas."}, "e": 1317}, {"type": "say", "sp": "burkay", "t": 1317, "text": {"ko": "데모 들어가기 전에 하나만 더… 아, 데모를 먼저 하는군요. 좋습니다. (자막 불명확)", "en": "One more thing before we... oh, we're doing the demos. Okay, cool. (caption unclear)"}, "e": 1326}, {"type": "say", "sp": "naomi", "t": 1326, "text": {"ko": "여러분 데모 보고 싶으시죠? (객석: 네!) [웃음] 좋습니다. 같이 하나씩 보면서 설명해 보죠.", "en": "Folks want to see the demos, right? [laughter] All good — it'll be fun to walk through."}, "e": 1350}, {"type": "beat", "t": 1334, "text": {"ko": "슬라이드 전환이 잠시 꼬이고, 음악과 함께 첫 생성 영상(사막 속 핑크 퍼 코트의 패션 화보)이 재생됩니다.", "en": "A brief slide hiccup; music plays as the first generated video — a fashion shoot in the desert — runs."}}, {"type": "say", "sp": "naomi", "t": 1350, "text": {"ko": "자, 이야기해 보죠. 여기 여러 요소가 있는데요, 이번 건 MiniMax… 제목이 왜 안 뜨죠? 아, 이제 나오네요. 죄송합니다. **MiniMax H3 Turbo**입니다.\n\n이건 하이엔드 패션 에디토리얼 촬영입니다. 프롬프트가 여기 보이시죠. 보시는 모든 게 바로 이 프롬프트 하나에서 나왔습니다. 미디엄 포맷 카메라 느낌, 소프트박스, 키 라이트 같은 요소들, 그리고 멋진 배경까지요. 이런 걸 얼마나 빨리 만들 수 있는지 말씀해 주세요.", "en": "This is MiniMax H3 Turbo — a high-end fashion editorial shoot. Everything you see came from this prompt: the medium-format look, softbox, key light, the backdrop. How quickly can you generate something like this?"}, "e": 1381}, {"type": "shot", "t": 1362, "cap": {"ko": "MiniMax H3 Turbo로 만든 하이패션 에디토리얼 영상. 오른쪽 프롬프트에 '미디엄 포맷 카메라, 80mm, 소프트박스 키 라이트, 보그 스타일 구도' 같은 촬영 지시가 적혀 있습니다.", "en": "MiniMax H3 Turbo fashion editorial clip; the prompt specifies medium-format camera, 80mm, softbox key light, Vogue-style composition."}, "img": "images/shot-08.jpg"}, {"type": "say", "sp": "burkay", "t": 1381, "text": {"ko": "이건 **2초짜리 영상**인데요, 아마 **1초 정도면** 생성할 수 있을 겁니다.\n\n참고로 말씀드리면, 2초 영상을 만드는 데 불과 **6개월 전만 해도 거의 1분**이 걸렸습니다. 이 분야가 그만큼 빠르게 움직이고 있고, 이런 최적화가 실제로 얼마나 도움이 되는지 보여 주는 거죠.", "en": "This is a two-second video; you can generate it in about one second. For perspective, a two-second video took close to a minute just six months ago — that's how fast the space and these optimizations are moving."}, "e": 1404}, {"type": "say", "sp": "naomi", "t": 1404, "text": {"ko": "정말 놀랍네요. 이렇게 빠르면, 정말 빨리 생성할 수 있으니까 **초개인화(hyper-personalization)** 같은 멋진 시나리오가 떠오릅니다. 개발자와 지연 시간 측면에선 어떻게 보세요?", "en": "Incredible. When it's this fast, I think of hyper-personalization scenarios. What are you seeing from developers around latency?"}, "e": 1419}, {"type": "say", "sp": "burkay", "t": 1419, "text": {"ko": "네, 이런 용도가 정말 많습니다. 심지어 **'저스트 인 타임' 광고** 같은 것도 있어요. 저는 이걸 **'에이전틱 콘텐츠'**라고 부릅니다.\n\n광고를 대량으로 돌린다면, 이런 걸 **수천 개** 만들어서 뭐가 먹히는지 볼 수 있고, 초개인화도 할 수 있죠.", "en": "We see lots of use cases, even just-in-time ads — I call it agentic content. If you run a lot of ads, you can generate thousands, see what works, and hyper-personalize."}, "e": 1443}, {"type": "say", "sp": "naomi", "t": 1443, "text": {"ko": "좋습니다. 다음 모델도 보죠. … 아주 잔잔하네요, 좋아요. 짧은 영상이지만 분위기가 정말 살아 있습니다. 특히 이 큰 극장에서 보니 더 느껴지네요. 빛과 그림자, 그 둘의 상호작용을 이해하는 게 핵심이죠. 정말 멋진 작품입니다. 이 예시에 대해 말씀해 주세요.", "en": "Next model. It's mellow and very atmospheric — especially in this big theater. It's all about light, shadow and their interplay. Tell us about this example."}, "e": 1468}, {"type": "shot", "t": 1460, "cap": {"ko": "Kling v3 Pro 예시. 황혼의 어두운 숲에서 반딧불이 춤추는 클로즈업으로, 얕은 심도와 보케가 살아 있는 '시네마틱' 샷입니다.", "en": "Kling v3 Pro: close-up of glowing fireflies in a twilight forest with shallow depth of field — a cinematic shot."}, "img": "images/shot-09.jpg"}, {"type": "say", "sp": "burkay", "t": 1468, "text": {"ko": "Kling은 특히 **시네마틱 샷**에 아주 강합니다. VFX에도 강해요. 정말 사실적인 폭발 같은 고난도 효과가 필요하면 Kling을 쓰시면 됩니다.\n\n그리고 머지않아 우리는 아마 이런 모델들을 조합해 만든 영화를 보게 될 겁니다. 품질이 정말 좋고, 해상도도 아주 높으니까요.", "en": "Kling is especially good at cinematic shots and VFX — realistic explosions and high-end effects. Soon we'll probably watch a movie made with a combination of these models; quality and resolution are really high."}, "e": 1508}, {"type": "say", "sp": "burkay", "t": 1508, "text": {"ko": "다만 싸지는 않습니다. 조금 더 비싸죠. 가격 범위가 사실 꽤 흥미로운데요, H3 Turbo 같은 건 **초당 1센트 미만**입니다. 여기(Kling)는 **초당 수십 센트** 수준이고, 일부 하이엔드 모델은 **초당 1달러**까지도 갑니다.\n\n그래도 실제 VFX나 CG로 이걸 만드는 비용과 비교하면, 여전히 **100배에서 1,000배는 저렴**합니다.", "en": "It's not cheap — a bit more expensive. H3 Turbo is under a cent per second; here it's tens of cents per second; some high-end models reach a dollar a second. Still 100–1,000x cheaper than doing it through real VFX or CG."}, "e": 1545}, {"type": "say", "sp": "naomi", "t": 1545, "text": {"ko": "놀랍네요. 비용도 큰 부분이지만, 다른 측면으로 **데이터 존 호스팅** 이야기도 조금 하고 싶습니다. fal이 이 모델을 여기 **미국에서 호스팅**하고 있다는 점을 다들 알아두시면 좋겠어요.", "en": "Cost is a big piece, but I also want to touch on data-zone hosting — fal is hosting this here in the US."}, "e": 1559}, {"type": "say", "sp": "burkay", "t": 1559, "text": {"ko": "네. 이건 **Kling과 Microsoft 간 파트너십**의 일부입니다. 요즘은 모델이 세계 곳곳에서 나오잖아요. 저희와 일하는 많은 기업들은 모델이 **미국에서 호스팅되는 것**을 정말 선호합니다. 민감한 데이터가 많으니까요. IP, 모든 프롬프트, 워크플로까지요.\n\n기업들은 이 데이터를 확실히 보호하고 안전하게 지키고 싶어 합니다. 그래서 Kling, 그리고 Microsoft와 협력해서, 여기 보시는 모든 것을 **fal과 Foundry 인프라 위에서 완전히 미국 내 호스팅**으로 가져왔습니다.", "en": "Yes — this is part of the partnership between Kling and Microsoft. Models come from everywhere now, and many enterprises prefer US hosting because of sensitive data: IP, prompts, workflows. Working with Kling and Microsoft, everything you see here is fully US-hosted on fal and Foundry infrastructure."}, "e": 1611}, {"type": "term", "term": "Data zone / US data residency", "kr": {"ko": "데이터 존 / 미국 내 데이터 상주", "en": "Data zone / US data residency"}, "body": {"ko": "AI 모델이 실제로 돌아가는 서버와, 그 과정에서 오가는 데이터(프롬프트, 이미지, 결과물)가 특정 지역 안에만 머물도록 보장하는 것입니다.\n\n해외 공장에 설계도를 보내는 대신, 같은 나라 안의 믿을 만한 공장에서 생산하는 것에 비유할 수 있습니다.\n\n세션 설명에 따르면 해외에서 개발된 Kling 모델도 fal과 Foundry 인프라에서 완전히 미국 내 호스팅되며, Burkay는 이것이 기업 고객의 '새로운 표준'이라고 말합니다.", "en": "Guaranteeing that model serving and your data stay within a region. Per the session, Kling runs fully US-hosted on fal and Foundry infrastructure."}}, {"type": "say", "sp": "burkay", "t": 1611, "text": {"ko": "이건 저희에게 아주 큰 이니셔티브이고, 앞으로 더 많은 모델에 이렇게 하려고 합니다. 저는 이게 일종의 **'새로운 표준(new normal)'**이라고 생각해요. 어느 기업과 이야기해도 이걸 요구할 테니까요.\n\n그리고 이건 회사들끼리만의 협업이 아니라 고객들과의 큰 협업이기도 했습니다. 미국 내 호스팅에 대한 수요가 있었기에 이게 가능했죠.", "en": "This is a big initiative and we hope to do it for more models. It's the new normal — any enterprise will ask for it. It was a big collaboration including our customers; their demand for US hosting made it happen."}, "e": 1639}, {"type": "say", "sp": "naomi", "t": 1639, "text": {"ko": "정말 대단하네요. 고객들을 위해 이걸 실현하게 돼서 정말 기쁩니다.", "en": "Incredible — really happy to make that happen for our customers."}, "e": 1643}, {"type": "section", "t": 1643, "title": {"ko": "H3 Max와 LTX-2.5 Pro 클로즈업, 그리고 오픈 가중치의 가치", "en": "H3 Max, LTX-2.5 Pro and the value of open weights"}, "lead": {"ko": "데모 릴의 마지막 두 편, 대사까지 직접 만들어 내는 MiniMax H3 Max와 섬세한 레이어 제어가 가능한 LTX-2.5 Pro를 봅니다. 이어서 오픈 가중치가 기업에 주는 두 가지 가치(새 기능, 자사 IP)를 정리합니다.", "en": "The last two demos — MiniMax H3 Max with native speech, and LTX-2.5 Pro for layered control — followed by the two enterprise benefits of open weights."}}, {"type": "say", "sp": "naomi", "t": 1643, "text": {"ko": "자, 마지막 모델을 보시죠.", "en": "Let's look at the last model."}, "e": 1650}, {"type": "beat", "t": 1648, "text": {"ko": "생성 영상 재생: 두 남자가 주차장에 서서 \"H3 Max 들어봤어?\" \"응, 완전 좋아\"라고 대화합니다. 대사와 소리도 모델이 직접 만든 것입니다.", "en": "Generated clip plays: two men in a lot — \"Did you hear about H3 Max?\" \"Dude, I love it.\" — with model-generated speech."}}, {"type": "say", "sp": "naomi", "t": 1650, "text": {"ko": "저희도요! [웃음]", "en": "We do too! [laughter]"}, "e": 1654}, {"type": "say", "sp": "burkay", "t": 1654, "text": {"ko": "저희도 정말 좋아합니다. **H3 Max**는 대단해요. 영상 생성에서 거의 **새로운 패러다임**이라고 할 만합니다. 모두 Foundry에서 꼭 써 보시길 강력히 추천드려요.\n\n멋진 점은, 이게 말 그대로 **3초 만에** 생성됐다는 겁니다. 예전에는 이 품질을 내려면 아마 **2분** 정도 걸렸을 거예요.", "en": "We love it too. H3 Max is amazing — almost a new paradigm in video generation; I highly recommend trying it through Foundry. This was generated in about 3 seconds; this quality used to take around 2 minutes."}, "e": 1685}, {"type": "shot", "t": 1656, "cap": {"ko": "MiniMax H3 Max 예시. 프롬프트에 대사, 표정 변화, '네이티브 오디오, 립싱크된 영어 대사'까지 지정돼 있어 음성까지 한 번에 생성됩니다.", "en": "MiniMax H3 Max: the prompt scripts the dialogue, expressions and 'native audio, lip-synced English dialogue' — speech is generated natively."}, "img": "images/shot-10.jpg"}, {"type": "say", "sp": "burkay", "t": 1685, "text": {"ko": "그리고 이 모델은 **오디오도 함께 출력**합니다. 방금 들으신 대사도 이 모델이 **네이티브로 생성**한 거예요.\n\n사람이 말하는 장면, **표정, 감정**에 아주 강하고, 물리 표현도 꽤 좋습니다. **장면 전환도 네이티브로** 할 수 있어요. 몇 개의 장면을 묘사하면 모델이 알아서 전환을 처리합니다.", "en": "The model also outputs audio — the speech you heard is natively generated. It's great at people talking, facial expressions and emotions, pretty good at physics, and handles scene transitions natively: describe a few scenes and it handles the transitions."}, "e": 1714}, {"type": "say", "sp": "burkay", "t": 1714, "text": {"ko": "또 하나 흥미로운 건, 최종 사용자에게는 숨겨져 있는 부분인데요. 여기 보이는 프롬프트를 저희가 받아서 **프롬프트를 강화(enhance)**합니다. 이 모델들은 아주 상세한 묘사에 익숙한데, 보통 사람이 직접 칠 때는 그렇게까지 자세히 쓰지 않거든요.\n\n그래서 프롬프트 강화를 하는데, 이것도 쓰기 쉽도록 사용자에게는 **추상화되어 감춰져** 있습니다.", "en": "Another thing hidden from the end user: we take these prompts and enhance them, because the models are used to great detail and people usually don't type that much. Prompt enhancement is abstracted away to make things easier."}, "e": 1742}, {"type": "term", "term": "Prompt enhancement", "kr": {"ko": "프롬프트 강화", "en": "Prompt enhancement"}, "body": {"ko": "사용자가 짧게 쓴 지시문을, 모델이 잘 알아듣는 길고 구체적인 묘사(조명, 카메라, 움직임 등)로 자동으로 다시 써 주는 단계입니다.\n\n손님이 '맛있게 해 주세요'라고만 해도 셰프가 알아서 상세한 주문서로 바꿔 주방에 넘기는 것과 비슷합니다.\n\n세션 설명에 따르면 fal은 이 과정을 뒤에서 처리해, 사용자는 짧게 써도 고품질 결과를 얻을 수 있습니다.", "en": "Automatically rewriting a short user prompt into the detailed description models expect; per the session, fal does this behind the scenes."}}, {"type": "say", "sp": "naomi", "t": 1742, "text": {"ko": "훌륭합니다. 마지막으로 **LTX** 예시를 조금 보죠. 이건 멋진 **클로즈업**이 핵심입니다. 여기서도 프롬프트가 꽤 짧다는 걸 보실 수 있는데요, 잠깐 같이 감상해 보시죠.", "en": "Last, a bit on LTX — an amazing close-up. Note the prompt again; let's experience it together for a second."}, "e": 1764}, {"type": "shot", "t": 1760, "cap": {"ko": "LTX-2.5 Pro 예시. 인도 결혼식에서 붉은 베일 너머로 보이는 신부의 얼굴 — 자수 패턴이 얼굴 위에 겹쳐지는 레이어감과 보케가 돋보입니다.", "en": "LTX-2.5 Pro: a bride's face seen through an embroidered red veil at an Indian wedding — layered textures and bokeh."}, "img": "images/shot-11.jpg"}, {"type": "say", "sp": "naomi", "t": 1764, "text": {"ko": "아름답네요. 여기 보이는 이런 **겹겹의 레이어와 디테일**이 살아 있는 이미지에 대해 말씀해 주세요.", "en": "Beautiful. Tell me about this layered, detailed image."}, "e": 1769}, {"type": "say", "sp": "burkay", "t": 1769, "text": {"ko": "네, 말씀드렸듯 **LTX Pro**는 정말 세밀한 디테일, 그리고 파워 유저를 위한 모델입니다.\n\n이건 비교적 단순한 예시지만, 실제로는 **각 레이어를 따로 정의**하고 움직임을 정확하게 지정할 수 있습니다. 심지어 **3D 모델을 입력**으로 넣을 수도 있어요. 정말 제어할 수 있는 게 많습니다.\n\n그래서 다시 말하지만, 한 번에 결과를 뽑는 용도로 최고라고 하긴 어렵고, 정말 **프로페셔널을 위한** 모델입니다.", "en": "LTX Pro is for fine detail and power users. This is a simpler example, but you can define each layer separately, define the motions exactly, even feed it 3D models — a lot of control. It's not the best for one-shot outputs; it's for professionals."}, "e": 1810}, {"type": "say", "sp": "naomi", "t": 1810, "text": {"ko": "대단합니다. 좋은 게 정말 많네요. 개발자들이 저희에게 늘 **제어**에 대해 묻는데요, 가중치가 공개돼 있다는 점을 말씀하셨죠. 이것도 큰 기회인 것 같습니다.", "en": "So many good things. Developers always ask about control — you mentioned the weights being open; that's a great opportunity too."}, "e": 1825}, {"type": "say", "sp": "burkay", "t": 1825, "text": {"ko": "네, 말씀드렸듯 크게 **두 가지**입니다. 하나는 **새로운 기능**이에요. 모델이 오픈이면 새 기능을 덧붙이는 게 정말 수월해집니다. 다른 하나는 **IP**입니다.\n\n이 두 가지가 기업들에게서 저희가 보는 주된 활용 사례이고, 기업들이 이 모델들을 직접 **파인튜닝**할 수 있는 거죠.", "en": "It's mainly two things: new capabilities — open models really help there — and IP. Those are the two main enterprise use cases, where they can fine-tune these models."}, "e": 1849}, {"type": "section", "t": 1849, "title": {"ko": "개발자는 영상 모델을 어떻게 골라야 할까", "en": "How should a developer pick a video model?"}, "lead": {"ko": "인터뷰의 마무리로, 실무적인 질문 '어떤 모델로 시작해야 하나'를 다룹니다. Burkay의 답은 벤치마크보다 '취향'이 중요하니 같은 프롬프트로 모두 돌려 보라는 것입니다. 이어 Naomi가 Burkay에게 감사를 전하고 다음 데모로 넘어갑니다.", "en": "A practical wrap: how to choose a model. Burkay says taste matters more than benchmarks — run one prompt through all of them. Naomi thanks Burkay and moves to the demos."}}, {"type": "say", "sp": "naomi", "t": 1849, "text": {"ko": "훌륭합니다. 다른 예시들도 몇 개 더 있지만, 여기서는 **어떻게 시작하면 되는지** 이야기해 보고 싶어요. 실용적으로 가 보려고요. 지금쯤 다들 신나셨을 거고, 멋진 것들을 보셨으니 '좋아, 나도 시작해 보고 싶다' 하실 겁니다.\n\n그럼 개발자는 **영상 모델을 어떻게 골라야** 할까요?", "en": "We have more examples, but let's be practical: how do you get started? You've seen the cool things and want to start. How should a developer pick their video model?"}, "e": 1869}, {"type": "shot", "t": 1862, "cap": {"ko": "'Different stages, different models' 슬라이드: Explore → Frame → Animate → Scale. 작업 단계마다 알맞은 모델을 쓰는 하나의 경험을 보여 줍니다.", "en": "'Different stages, different models': Explore → Frame → Animate → Scale — one experience, the right model at each step."}, "img": "images/shot-12.jpg"}, {"type": "say", "sp": "burkay", "t": 1869, "text": {"ko": "가장 좋은 선택 방법은 사실 **전부 다 써 보는 것**입니다.\n\nLLM과 비교해 보면, LLM은 벤치마크가 많고 그 벤치마크가 꽤 믿을 만하잖아요. 그런데 영상에서는 **취향(taste)이 정말 중요**합니다.\n\n그래서 저희는 모든 고객에게 이렇게 권합니다. 다 써 보세요. **프롬프트 하나**를 정해서 모든 모델에 넣어 보고 결과를 비교하면, 어떤 게 원하는 방향으로 움직이는지, 어떤 물리 표현이 더 마음에 드는지 금방 감이 옵니다. 그게 최선의 방법입니다.", "en": "The best way is to try them all. Unlike LLMs, where benchmarks are decently reliable, taste matters so much here. Take one prompt, run it through all the models, compare the outputs, and you'll quickly see which moves the right way and whose physics you like. That's the best way."}, "e": 1913}, {"type": "say", "sp": "naomi", "t": 1913, "text": {"ko": "좋습니다, 훌륭해요. 그럼 Burkay, 정말 감사합니다. 이제 이어서 실제로 어떻게 하는지 살펴보면 정말 좋을 것 같습니다.", "en": "Awesome. Thank you so much, Burkay. Now it'd be great to talk through it in practice."}, "e": 1920}, {"type": "beat", "t": 1918, "text": {"ko": "Burkay의 인터뷰가 끝나고, 'Different stages, different models' 슬라이드가 띄워진 채 다음 순서(라이브 데모)로 넘어갑니다.", "en": "Burkay's interview ends; with the 'Different stages, different models' slide up, the session transitions to the live demos."}}, {"type": "section", "t": 1920, "title": {"ko": "Alex의 Foundry 라이브 데모", "en": "Alex's live Foundry demo"}, "lead": {"ko": "지금까지 들은 모델과 파트너십 이야기를 실제 화면으로 확인하는 순서입니다. Foundry 모델 카탈로그에서 fal 모델을 처음 배포할 때 필요한 절차와, 텍스트→이미지→영상으로 모델을 이어 쓰는 흐름에 주목해 들어 보세요.", "en": "The talk turns into a hands-on demo: how to enable and deploy fal models from the Foundry catalog, then chain MAI-Image 2.7 edits into LTX 2.5 Pro video."}}, {"type": "say", "sp": "naomi", "t": 1920, "text": {"ko": "이제 **Lovis Odin**과 Alex가 다시 무대에 올라 데모를 보여 드리겠습니다. 정말 기대되네요, 감사합니다.", "en": "Lovis Odin and Alex are coming back up to show us some demos. Thank you."}, "e": 1946}, {"type": "beat", "t": 1926, "text": {"ko": "Alex와 Lovis가 무대에 올라 노트북 화면을 맞추고 데모를 시작합니다.", "en": "Alex and Lovis take the stage and set up the laptop for the demo."}}, {"type": "say", "sp": "alex", "t": 1946, "text": {"ko": "먼저 fal과 Foundry를 통해 이 모델들을 어떻게 배포하고 시작하는지 보여 드리겠습니다. 출발점은 여러분의 **Foundry 프로젝트**입니다.\n\n카탈로그를 보시면 새로 나온 **MAI-Image 2.7** 모델과 함께, fal의 멋진 모델들(Kling V3 Pro, LTX 2.5 Fast/Pro, MiniMax H3 Max 등)도 모두 들어와 있습니다. 저는 이 중 **LTX 2.5 Pro** 모델의 배포를 만들어 보겠습니다. 지금 보시는 건 MAI-Image 2.7의 모델 카드인데, 이건 조금 뒤에 다시 쓰겠습니다.", "en": "Let me show how to get started deploying these models via fal on Foundry. You start in your Foundry project; the catalog has the new MAI-Image 2.7 plus all the fal models. I'll create a deployment for LTX 2.5 Pro—here's the MAI-Image 2.7 model card, which we'll come back to."}, "e": 1971}, {"type": "term", "term": "Model catalog", "kr": {"ko": "모델 카탈로그", "en": "Model catalog"}, "body": {"ko": "Foundry 안에서 사용할 수 있는 AI 모델을 한곳에 모아 둔 '진열대'입니다. 모델마다 '모델 카드'가 있어 무엇을 입력받고 무엇을 출력하는지, 가격·제공처 등을 확인할 수 있습니다.\n\n쇼핑몰에서 상품 상세 페이지를 보고 '구매' 버튼을 누르듯, 카드에서 'Deploy'를 누르면 내 프로젝트에서 쓸 수 있는 엔드포인트가 만들어집니다.\n\n세션 설명에 따르면 fal의 영상·이미지 모델도 이 카탈로그에 Microsoft 모델과 나란히 올라와, 같은 방식으로 배포할 수 있습니다.", "en": "The single shelf of models in Foundry; each has a model card, and Deploy creates an endpoint in your project. fal models sit alongside Microsoft's."}}, {"type": "say", "sp": "alex", "t": 1971, "text": {"ko": "LTX 모델 카드에 들어가 보면, 처음 사용하시는 경우 상단에 **구독 동의(subscription consent)가 필요하다**는 안내가 뜹니다. 몇 초면 끝나는 옵트인 절차예요.\n\nAzure Portal로 가서 미리 보기 기능(Preview features)에서 **Fal.EnableDeploy** 기능을 검색해 여러분의 구독에 등록(enable)하시면 됩니다. 이게 켜지면 fal on Foundry 모델들을 배포할 수 있게 됩니다.", "en": "On the LTX model card, first-time users see a subscription-consent notice. It's a quick opt-in: in the Azure portal, find the Fal.EnableDeploy preview feature and register it for your subscription. Then fal-on-Foundry models become deployable."}, "e": 1997}, {"type": "term", "term": "Preview feature registration (Fal.EnableDeploy)", "kr": {"ko": "미리 보기 기능 등록", "en": "Preview feature registration"}, "body": {"ko": "Azure에서는 새 기능을 구독(subscription) 단위로 '켜는' 스위치를 두는 경우가 있습니다. 화면에 보인 Fal.EnableDeploy가 바로 fal 모델 배포를 허용하는 스위치입니다.\n\n회사 법인카드로 새로운 해외 결제를 처음 쓸 때 한 번 승인받는 것과 비슷합니다. 한 번 켜 두면 이후엔 평소처럼 쓰면 됩니다.\n\n화면 설명에 따르면 fal 서비스는 Microsoft 밖에서 운영되므로, 이 단계에서 관리자가 fal 이용 약관에 동의하는 의미도 있습니다.", "en": "A per-subscription switch in Azure that allows fal model deployment; turning it on also signals consent to fal's terms, since fal services run outside Microsoft facilities."}}, {"type": "say", "sp": "alex", "t": 1997, "text": {"ko": "저는 이미 등록을 해 두었고요, 모델 카드로 돌아가 보면 이제 Foundry 카탈로그의 **다른 모델을 배포하는 것과 똑같이** 배포할 수 있습니다.\n\n배포는 이미 만들어 두었으니 프롬프트를 넣어 보겠습니다. \"**매끈한 흰색 전기 열차가 골든아워의 푸르고 현대적인 도시를 가로지르는 곡선 다리 위를 미끄러지듯 달린다.** 카메라는 열차 옆을 따라가며, 창문에 반사가 흐르고 강에서 새들이 날아오른다. 시네마틱, 포토리얼리스틱, 부드러운 소음.\"", "en": "I've already enabled it, so back on the model card I can deploy just like any other Foundry catalog model. With the deployment ready, here's my prompt: a sleek white electric train on a curved bridge through a green modern city at golden hour, camera tracking alongside, reflections on the windows, birds lifting off the river—cinematic, photorealistic, soft hum."}, "e": 2022}, {"type": "say", "sp": "alex", "t": 2022, "text": {"ko": "이 프롬프트를 LTX 2.5 Pro에 주고 영상을 생성합니다. 데모를 위해 화면을 조금 빨리 돌렸는데요, 이렇게 **Foundry 포털 안에서 바로** 멋진 영상이 만들어졌습니다.\n\n이런 걸 만들 수 있다는 한 예시이고요. Foundry 포털에서 **코드 보기(View code)**를 누르면 샘플 코드도 볼 수 있어서, 이걸 여러분의 애플리케이션에 그대로 넣어 쓰실 수 있습니다.", "en": "I send it to LTX 2.5 Pro and generate—sped up for the demo—and the video appears right in the Foundry portal. You can also open View code for sample code to embed this in your own apps."}, "e": 2077}, {"type": "shot", "t": 2035, "cap": {"ko": "LTX 2.5 Pro가 생성한 '골든아워 곡선 다리 위의 흰색 전기 열차' 영상이 Foundry 플레이그라운드에 표시된 모습입니다.", "en": "The LTX 2.5 Pro result—a white electric train on a curved bridge at golden hour—shown in the Foundry playground."}, "img": "images/shot-13.jpg"}, {"type": "beat", "t": 2051, "text": {"ko": "화면 전환을 두고 잠시 짧게 주고받으며, 다음 데모 영상을 재생합니다.", "en": "A brief exchange while switching screens and starting the next demo recording."}}, {"type": "say", "sp": "lovis", "t": 2077, "text": {"ko": "영상도 되는 걸 봤는데, 제 사진으로 **이미지 수정**도 해 볼 수 있나요? 이미지를 하나 넣고 그 모델로 바꿔 보는 거요.", "en": "Since you can do video—can you also take an image of me and modify it with your model?"}, "e": 2086}, {"type": "say", "sp": "alex", "t": 2086, "text": {"ko": "물론이죠. **MAI-Image 2.7** 배포를 쓰겠습니다. 다른 재킷을 입혀 달라고 하셨죠? Image 2.7의 뛰어난 **이미지 편집 기능**을 사용해서, Lovis 씨 사진을 넣고 재킷 색을 바꿔 달라는 프롬프트를 주겠습니다.", "en": "Absolutely. We'll use the MAI-Image 2.7 deployment and its image-edit capability: I upload Lovis's photo and prompt it to change the jacket color."}, "e": 2108}, {"type": "say", "sp": "lovis", "t": 2108, "text": {"ko": "네, 그리고 **데님 재킷**도요. 있는 건 다 입어 보고 싶어요. 와, **꽤 빠르네요**.", "en": "Yes—and a denim jacket. Let's try whatever you've got. That's pretty fast."}, "e": 2115}, {"type": "say", "sp": "alex", "t": 2115, "text": {"ko": "네. 이제 이걸 **LTX 2.5 Pro로 움직이게** 해 보죠. Image 2.7로 편집한 이미지를 Foundry의 fal LTX 2.5 Pro에 넣어서 영상으로 만듭니다.", "en": "Yes, and now let's animate it with LTX 2.5 Pro—we take the image edited with MAI-Image 2.7 and feed it into fal's LTX 2.5 Pro on Foundry."}, "e": 2133}, {"type": "say", "sp": "lovis", "t": 2133, "text": {"ko": "그러니까 두 모델을 다 쓰는 거네요. **텍스트→이미지, 이미지→이미지, 그다음 이미지→영상**까지요.", "en": "So it uses both models: text-to-image, image-to-image, then image-to-video."}, "e": 2138}, {"type": "say", "sp": "alex", "t": 2138, "text": {"ko": "맞습니다. 하나의 흐름 안에서 **두 모델을 함께** 쓰고 있는 거죠.", "en": "Exactly—both models in one flow."}, "e": 2141}, {"type": "section", "t": 2141, "title": {"ko": "Lovis 데모 ① — 연속 편집과 파리 여행", "en": "Lovis demo 1 — iterative edits and a trip to Paris"}, "lead": {"ko": "fal의 크리에이티브 엔지니어 Lovis가 이번엔 Alex를 모델로 삼아 반복 편집을 시연합니다. 여러 번 고쳐도 인물이 그대로 유지되는 '일관성'과, 그 결과를 H3 Max로 영상화하는 흐름을 눈여겨보세요.", "en": "Lovis turns the tables, restyling Alex through many consistent edits with MAI-Image 2.7 and animating the result with H3 Max."}}, {"type": "say", "sp": "lovis", "t": 2141, "text": {"ko": "멋지네요. 그럼 이번엔 제가 Alex 씨를 위해 뭔가 해 볼까요? 조금 바꿔 드릴 수 있을 것 같은데요.\n\n여러분, 만나서 반갑습니다. 저는 **fal의 크리에이티브 엔지니어**입니다.", "en": "Super cool. Maybe I can do something for you too—change you a bit. Nice to meet you all; I'm a creative engineer at fal."}, "e": 2151}, {"type": "say", "sp": "alex", "t": 2151, "text": {"ko": "사실 제가 올해 말에 **여행**을 계획하고 있거든요. 제 스타일을 좀 도와주실 수 있을까요?", "en": "I'm actually planning a trip later this year—can you help me with my style a bit?"}, "e": 2157}, {"type": "say", "sp": "lovis", "t": 2157, "text": {"ko": "이미 스타일이 좋으시지만(웃음) 뭘 할 수 있는지 볼게요. Alex 씨 사진을 올리고, 여기에 모자를 씌워 볼게요.\n\n이 모델은 정말 좋아서 **일관성을 유지하면서 계속 반복 편집**할 수 있습니다. 요즘 많은 image-to-image 모델은 이런 일관성을 못 지키는데, 여기선 이미지가 망가지는 문제 없이 계속 고칠 수 있어요. 이렇게 Alex 씨를 놓고 여러 번 반복하면서 꽤 흥미로운 결과를 얻을 수 있습니다.", "en": "You already have great style, but let's see. I upload your photo and add a hat. The model is so good you can iterate with consistency—many image-to-image models lose it, but here I can keep editing without the image breaking down."}, "e": 2181}, {"type": "say", "sp": "alex", "t": 2181, "text": {"ko": "저 안경 마음에 드네요.", "en": "I like those glasses."}, "e": 2182}, {"type": "say", "sp": "lovis", "t": 2182, "text": {"ko": "이 안경이요?(웃음) 괜찮죠. 그런데 여기서 훨씬 더 나아갈 수 있습니다.\n\n**API**가 있으니 이미지를 세밀하게 제어할 수 있어요. 조명을 바꾸고, 환경을 바꾸고, 다른 스타일·다른 장소로—벌써 **파리**로 옮겨 놨네요. 이미지의 속성을 **단계별로 하나씩** 바꿔 가며 원하는 모습 그대로 만드는 겁니다. 자, 이제 파리에 계십니다. 멋지죠.", "en": "These glasses? Nice. But we can go much further: with an API we control the image—change the lighting, the environment, the style, put you in Paris. We change attributes step by step to get exactly what we want. And here you go—you're in Paris."}, "e": 2211}, {"type": "shot", "t": 2210, "cap": {"ko": "'Edit after edit' 슬라이드: 원본 사진에서 출발해 MAI-Image 2.7로 일곱 번 연속 편집한 끝에 에펠탑이 보이는 파리 카페 테라스에 선 Alex. 여러 번 고쳐도 얼굴이 유지됩니다.", "en": "'Edit after edit': seven successive MAI-Image 2.7 edits end with Alex on a Paris terrace by the Eiffel Tower, his identity intact."}, "img": "images/shot-14.jpg"}, {"type": "say", "sp": "lovis", "t": 2211, "text": {"ko": "다음 단계로 가 보죠. 여기서는 **MAI-Image 2.7로 이미지 편집**을 하고, 거기서 다시 워크플로를 이어 갑니다. 이번엔 **H3 Max**로 이 이미지를 움직이게 해서 생명을 불어넣었는데, 정말 파리에 있는 것 같죠.\n\n이건 저희가 쓴 모델 중 하나일 뿐이고, 앞으로 Foundry에서 쓸 수 있는 여러 활용 사례와 모델을 보여 드리겠습니다. 여기 보이는 **모든 모델은 Foundry에 있고**, 여러분도 바로 쓰실 수 있습니다.", "en": "Next: we used MAI-Image 2.7 for the edits, then continued the workflow—H3 Max animates the image so he really feels like he's in Paris. We'll show many use cases and models; every model you see here is on Foundry for you to use."}, "e": 2241}, {"type": "section", "t": 2241, "title": {"ko": "Lovis 데모 ② — 기업용 워크플로", "en": "Lovis demo 2 — enterprise workflows"}, "lead": {"ko": "놀이에서 실제 업무로 넘어가는 부분입니다. 안전 교육 콘텐츠 자동화, 자동차 광고 캠페인 제작, 모델별 특성 비교, 포맷 변환과 다국어 현지화까지, 여러 모델을 엮어 '생산'에 쓰는 방법을 보여 줍니다.", "en": "From play to production: an automated safety-training pipeline, a car ad campaign with multi-reference images, a three-model comparison, reformatting and localization—then a recap."}}, {"type": "say", "sp": "lovis", "t": 2241, "text": {"ko": "재미있게 놀아 봤는데요, 더 흥미로운 건 이걸 **실제 프로덕션**에 어떻게 쓰느냐, 디퓨전 모델과 AI로 업무 흐름을 어떻게 강화하느냐입니다.\n\n교육, 특히 **안전 교육**을 생각해 보세요. 직원들에게 텍스트만 주고 '읽으세요'라고 하면 교육이 잘 안 되잖아요. 그럼 그 텍스트로 AI 콘텐츠를 만들면 어떨까요? 여기 '안전 및 머리 보호' 규정 텍스트가 있습니다. Foundry 모델들을 조합하면 이걸로 꽤 멋진 걸 만들 수 있고, 이런 흐름은 **수많은 산업에서** 쓰이기 때문에 중요하다고 봅니다.", "en": "That was fun, but what matters is production—using diffusion models to enhance real flows. Take safety training: handing employees text to read doesn't work well, so why not generate content from it? Here's a head-protection policy; combining Foundry models we can do something great, and this flow applies across many industries."}, "e": 2278}, {"type": "say", "sp": "lovis", "t": 2278, "text": {"ko": "방법은 이렇습니다. 텍스트를 **LLM**에 넣습니다—LLM이 뭔지는 다 아시니 설명은 생략할게요(화면상 GPT-6.2 Sol). LLM에게 이미지와 영상을 만들 **프롬프트를 써 달라**고, 그리고 전체를 묶어 달라고 지시합니다.\n\n그러면 텍스트를 바탕으로 **MAI-Image로 이미지를 모두 생성**하고, 그 이미지를 **H3 Max**에 넘겨 '이제 영상으로 만들어'라고 하는 거죠.", "en": "We feed the text to an LLM—you know what that is (GPT-6.2 Sol on screen)—and ask it to write prompts for images and video and to tie it together. Then MAI-Image generates the images from those prompts, and H3 Max turns them into video."}, "e": 2301}, {"type": "shot", "t": 2295, "cap": {"ko": "'From policy to video' 파이프라인: 안전 규정 → GPT-6.2 Sol이 프롬프트 작성 → MAI-Image 2.7이 참조 이미지 생성 → H3 Max가 '잘못된 방법 ✗ / 올바른 방법 ✓' 교육 영상을 만듭니다.", "en": "'From policy to video': policy → GPT-6.2 Sol writes prompts → MAI-Image 2.7 reference images → H3 Max wrong-way/right-way training clips."}, "img": "images/shot-15.jpg"}, {"type": "say", "sp": "lovis", "t": 2301, "text": {"ko": "흐름이 복잡해 보일 수 있지만 사실 그렇지 않습니다. 기본 텍스트 → LLM으로 변환해 이미지용 프롬프트 생성 → 이미지 생성 → 영상으로 통합, 이게 전부예요.\n\n이렇게 **전체 흐름을 통제**할 수 있어서, 안전 프로그램이나 교육 과정이 많다면 예를 들어 **Foundry API로 완전히 자동화**할 수도 있습니다. 가능한 예가 정말 많지만 이걸 보여 드리고 싶었습니다.", "en": "It looks complex but isn't: basic text, LLM writes image prompts, generate images, integrate into video. You get real control, and if you have many safety or training programs it can be fully automated with the Foundry API. One of many possible examples."}, "e": 2334}, {"type": "say", "sp": "lovis", "t": 2334, "text": {"ko": "지금까지 이미지와 콘텐츠를 편집하는 여러 분야를 보여 드렸는데, 더 나아가 **제품**을 다루는 작업도 할 수 있습니다.\n\n이 이미지를 만들 때, 글쎄요 한 **100장 정도**를 Microsoft의 MAI-Image 모델로 생성했고, 그중 흥미로워 보이는 이 한 장을 골랐습니다. 원하신다면 실제 자동차일 수도 있겠죠. 목표는 MAI-Image와 이미지 모델로 이걸 어떻게 변형해 나가는지 보는 겁니다.", "en": "We showed editing images and content, but we can go further and work with products. We generated maybe 100 images with Microsoft's MAI-Image and kept this one—it could be a real car. The goal is to see how we transform it with MAI-Image and other image models."}, "e": 2367}, {"type": "say", "sp": "lovis", "t": 2367, "text": {"ko": "MAI-Image 모델의 또 다른 흥미로운 점은 **여러 장의 참조 이미지**를 줄 수 있다는 겁니다. 비주얼을 만들 때 프롬프트만 주는 게 아니에요. 요즘 전문가들은 **프롬프트만으로 작업하지 않습니다**.\n\n여기선 **연필 스케치, 컬러 팔레트**, 그리고 고객이 좋아할 만한 차들의 **무드** 이미지를 함께 주고 콘텐츠를 생성합니다. 이렇게 **9:16** 비율로 만들었지만, 아주 다양한 종류와 크기의 콘텐츠가 가능합니다.", "en": "MAI-Image also takes multiple references. You don't just give a prompt—professionals rarely work from prompts alone anymore. We give a pencil sketch, a color palette and mood images of cars the customer might like, and generate content—here in 9:16, but many formats and sizes are possible."}, "e": 2395}, {"type": "term", "term": "Multi-reference image", "kr": {"ko": "다중 참조 이미지", "en": "Multi-reference image"}, "body": {"ko": "글로 된 프롬프트 외에 여러 장의 이미지를 함께 넣어 '이런 모양, 이런 색, 이런 분위기로'라고 지시하는 방식입니다.\n\n디자이너에게 말로만 설명하는 대신 스케치·색상표·무드보드를 같이 건네는 것과 같습니다. 결과물이 의도에 훨씬 가까워집니다.\n\n화면 설명에 따르면 MAI-Image 2.7은 최대 5장의 참조 이미지를 받을 수 있어, 브랜드 가이드를 지켜야 하는 광고 제작에 특히 유용합니다.", "en": "Giving several images (sketch, palette, mood board) alongside the prompt to steer shape, color and mood. Per the slide, MAI-Image 2.7 accepts up to 5 references—useful for on-brand ads."}}, {"type": "shot", "t": 2380, "cap": {"ko": "'Build the ad image' 슬라이드: 연필 스케치·컬러 팔레트·무드 2장·디자인 영감 등 5장의 참조를 MAI-Image 2.7에 넣어 9:16 스토리용 광고 이미지를 만듭니다.", "en": "'Build the ad image': five references—pencil sketch, palette, two moods, design inspiration—fed to MAI-Image 2.7 yield a 9:16 story ad image."}, "img": "images/shot-16.jpg"}, {"type": "say", "sp": "lovis", "t": 2395, "text": {"ko": "그다음엔 다시 **image-to-video**로 멋진 짧은 광고를 만듭니다. **개인화**할 수도 있고, 원하는 어떤 콘텐츠에도 맞게 바꿀 수 있어요.\n\n뒤에서 더 보여 드리겠지만, 보시다시피 꽤 사실적이고, **이미지 한 장으로 아주 짧은 시간에** 광고 몇 편을 벌써 만들 수 있습니다. 여기 몇 가지 예가 있습니다.", "en": "Then image-to-video again creates short ads that can be personalized and adapted to any content. It's quite realistic, and from one image we already get several ads in very little time. Here are some examples."}, "e": 2416}, {"type": "say", "sp": "lovis", "t": 2416, "text": {"ko": "여기서 **모델 간 차이**도 볼 수 있습니다. 앞서 모델 이야기를 많이 했는데, 여기서 각 모델이 뭘 할 수 있는지 직접 보실 수 있어요. 다 훌륭한 결과를 내지만 **스타일이 조금씩 다릅니다**.\n\n예를 들어 **Kling v3 Pro**는 좀 느릴 수 있지만, 앞서 Burkay가 말했듯 **품질이 아주 뛰어납니다**. **LTX 2.5 Pro**는 말씀드린 대로 **제어**에 강해서 움직임을 더 세밀하게 다룰 수 있고요.", "en": "Here you can see differences between models. All give great results but each has its own style. Kling v3 Pro may be slower but delivers very high quality, as Burkay said; LTX 2.5 Pro is more about control, giving you more control over motion."}, "e": 2444}, {"type": "shot", "t": 2440, "cap": {"ko": "'One car, three video models' 슬라이드: 같은 차 이미지를 Kling v3 Pro, LTX-2.5 Pro, H3 Max로 각각 애니메이션해 스타일 차이를 나란히 비교합니다.", "en": "'One car, three video models': the same images animated by Kling v3 Pro, LTX-2.5 Pro and H3 Max side by side."}, "img": "images/shot-17.jpg"}, {"type": "say", "sp": "lovis", "t": 2444, "text": {"ko": "**H3 Max**는 이 모든 걸 섞으면서 **속도**까지 갖췄습니다. 저희 쪽에서 모델을 최적화했기 때문인데, 보시다시피 결과도 아주 좋죠.\n\n예를 들어 H3 Max로 이런 영상을 만드는 데 **2~3초** 정도밖에 안 걸리고(자막 기준), Kling은 조금 더 걸릴 겁니다. 이렇게 이 모델로 영상을 아주 빠르게 생성할 수 있습니다.", "en": "H3 Max mixes all of that with speed, because we optimized it on our side, and the results are very good. A video like this should take only about two to three seconds with H3 Max (per captions); Kling takes a bit longer. So we can generate video super fast."}, "e": 2465}, {"type": "say", "sp": "lovis", "t": 2465, "text": {"ko": "MAI-Image로는 더 많은 걸 할 수 있습니다. 광고에서 특히 좋은 건, 프로모션을 한다면 필요한 **모든 사이즈를 한 번에** 생성할 수 있다는 거예요.\n\n또 MAI-Image는 **텍스트를 여러 이미지에 걸쳐 일관되게 유지**하면서, 포맷에 맞게 텍스트 배치를 조정합니다. **단순히 자르는(crop) 게 아니라 이미지를 이해하려고** 하는 거죠. 그다음은 이제 아시는 흐름대로, 이미지를 수정하고 image-to-video로 차량 애니메이션을 만들면 미래의 광고가 될 수 있습니다.", "en": "MAI-Image can do more: for a promotion, it generates every size you need in one go. It keeps the text consistent across images and adapts it to each format—not just cropping, but understanding the image. Then, as you know the flow, image-to-video turns them into car animations that could be future ads."}, "e": 2506}, {"type": "term", "term": "Reframing / outpainting", "kr": {"ko": "리프레이밍(아웃페인팅)", "en": "Reframing / outpainting"}, "body": {"ko": "한 장의 이미지를 세로(9:16), 가로(16:9), 정사각형 등 다른 비율로 바꿀 때, 잘라 내기만 하는 대신 모자란 배경을 AI가 새로 그려 채우는 기술입니다.\n\n세로 포스터를 가로 현수막으로 다시 디자인할 때 디자이너가 배경을 늘리고 글자 위치를 다시 잡는 작업을 자동으로 해 준다고 보면 됩니다.\n\n데모에서는 MAI-Image 2.7이 광고 문구까지 각 비율에 맞게 다시 배치해, 캠페인용 여러 사이즈를 한 번에 만들었습니다.", "en": "Changing an image's aspect ratio by generating new surroundings rather than cropping. In the demo MAI-Image 2.7 also re-laid out the ad text for each format."}}, {"type": "say", "sp": "lovis", "t": 2506, "text": {"ko": "보여 드리고 싶은 기능이 정말 많은데요, MAI-Image는 **언어**에도 아주 강합니다.\n\n광고를 만들려고 모든 언어를 알 필요가 없어요. 한 언어로 광고를 하나 만든 뒤, 모델에게 '**한국어로 바꿔 줘**', '중국어로 바꿔 줘'라고만 하면, 각 언어로 텍스트를 바꾸고 광고 자체도 딱 필요한 모습으로 맞춰 줍니다. 아마 많은 활용 사례에 쓸 수 있는 멋진 예일 겁니다.", "en": "So many capabilities—MAI-Image is also very good at language. You don't need to know every language: make one ad, then just say 'make it in Korean' or 'in Chinese', and it adapts the text and the ad accordingly. Useful for many use cases."}, "e": 2534}, {"type": "shot", "t": 2525, "cap": {"ko": "'Every market, every language' 슬라이드: 같은 차, 다른 도시 배경과 번역된 헤드라인으로 프랑스어·아랍어·일본어·힌디어·한국어·중국어 등 여러 시장용 광고가 만들어졌습니다.", "en": "'Every market, every language': the same car with new city backdrops and translated headlines—French, Arabic, Japanese, Hindi, Korean, Chinese and more."}, "img": "images/shot-18.jpg"}, {"type": "say", "sp": "alex", "t": 2534, "text": {"ko": "그러니까 이미지 모델이 이미지를 **특정 지역에 맞게 현지화**까지 해 주는 거군요?", "en": "So the image models are localizing the images to the particular location?"}, "e": 2539}, {"type": "say", "sp": "lovis", "t": 2539, "text": {"ko": "맞습니다. 프롬프트를 너무 자세히 설명할 필요가 없을 때도 있어요. **모델이 더 똑똑해서** 알아듣고 그 지역에 맞게 비주얼을 조정합니다.\n\n그렇게 만든 콘텐츠로 **소셜용 콘텐츠**와 그 주변의 많은 것들을 만들 수 있습니다. 이건 지금 가능한 작은 워크플로, 작은 파이프라인을 보여 드린 것뿐이고, **3D 모델**, 더 많은 생성, **더 긴 영상**까지 훨씬 크게 확장할 수 있습니다. 오늘날 Foundry 모델로 가능성은 정말 무궁무진합니다.", "en": "Exactly—you don't always need to describe it in the prompt; the model is smarter and adapts the visual. From there we create social content and more. This is just a small pipeline; it can grow much bigger with 3D models, more generation, longer movies. So much possibility with Foundry models today."}, "e": 2565}, {"type": "say", "sp": "lovis", "t": 2565, "text": {"ko": "오늘 시각 자료를 정말 많이 보여 드렸으니 간단히 정리해 보겠습니다. 목표는 **하나의 플랫폼에서 모든 모델**을 쓰는 겁니다.\n\n오늘 보여 드린 건 **MAI-Image 2.7, LTX 2.5 Pro, H3 Max, Kling v3 Pro**, 그리고 LLM 파트의 **GPT(GPT-6.2 Sol)**입니다. 모두 Foundry에서 찾을 수 있고, 이들을 조합해 여러분 회사에 맞는 이런 흐름을 만들 수 있습니다.", "en": "To recap, since we showed a lot of visuals: the goal is one platform with every model. Today: MAI-Image 2.7, LTX 2.5 Pro, H3 Max, Kling v3 Pro, and GPT (GPT-6.2 Sol) for the LLM part. You can find them all on Foundry and combine them into flows for your company."}, "e": 2588}, {"type": "say", "sp": "lovis", "t": 2588, "text": {"ko": "나중에 '이런 것도 되나요?' 같은 활용 사례 질문이 있으시면 언제든 물어보세요. 저는 늘 이렇게 말합니다. 회사에서 **비주얼을 다루는 일**을 하신다면, AI로 그걸 **더 빠르고 쉽게** 만들 방법이 반드시 있다고요.\n\n감사합니다. 뒤에서 더 하실 말씀 있으신가요? 모두 감사합니다.", "en": "If you have questions later—'can I do this or not?'—I always say: if you work with visuals in your company, there's a way to use AI to make it faster or easier. Thank you, everyone."}, "e": 2603}, {"type": "say", "sp": "alex", "t": 2603, "text": {"ko": "고마워요 Lovis, 제 스타일까지 챙겨 주셔서요. 올해 말 여행이 기대됩니다. 그리고 이 모든 모델은 **fal과 Foundry**를 통해 이용하실 수 있습니다. 감사합니다. 이제 Naomi에게 다시 넘기겠습니다.", "en": "Thanks, Lovis, and thanks for helping with my style—I'm excited for my trip. All these models are available through fal and Foundry. Thank you; back to Naomi."}, "e": 2616}, {"type": "section", "t": 2614, "title": {"ko": "Naomi의 마무리", "en": "Naomi's closing"}, "lead": {"ko": "시간이 다 된 상황에서 Naomi가 세션의 핵심 메시지를 네 가지로 정리합니다. 모델 선택, 모달리티 연결, 미국 호스팅과 거버넌스, 그리고 '실험에서 프로덕션으로'라는 마지막 당부를 들어 보세요.", "en": "Out of time, Naomi wraps up with four takeaways: choose models, connect modalities, deploy with confidence (US hosting, governance), and move from exploration to production."}}, {"type": "say", "sp": "naomi", "t": 2616, "text": {"ko": "정말 좋았습니다, 정말요. 감사합니다. 자, 여러분, 시간이 다 된 걸 알지만 마지막으로 몇 가지만 남겨 드리고 싶어요.\n\n오늘 많은 정보를 들으셨는데요, 물론 **콘텐츠 안전 가드레일**도 이야기할 수 있습니다. 오늘 시간상 다루지는 못했지만 그것도 보여 드리고 싶었어요. 그리고 이 모든 것으로 함께 무엇을 만들 수 있는지 이해하시는 게 중요합니다.", "en": "So good—thanks so much. I know we're at time, but a few closing points. Lots of great information; we could also talk about content safety guardrails—we didn't get to them, but I wanted to show that too—and about understanding what you can build together."}, "e": 2640}, {"type": "term", "term": "Content safety guardrails", "kr": {"ko": "콘텐츠 안전 가드레일", "en": "Content safety guardrails"}, "body": {"ko": "AI가 폭력적이거나 부적절한 이미지·영상, 저작권·초상권 문제가 될 수 있는 결과물을 만들지 않도록 입력과 출력을 걸러 주는 안전장치입니다.\n\n고속도로의 가드레일처럼 평소엔 눈에 띄지 않지만, 잘못된 방향으로 갈 때 막아 줍니다.\n\n생성형 미디어를 기업 서비스에 넣으려면 필수 요소입니다. 이 세션에서는 시간 관계상 슬라이드 제목만 보이고 자세히 다루지 않았습니다.", "en": "Filters on prompts and outputs that block harmful or inappropriate media. Essential for enterprise generative media; mentioned but not covered in this session."}}, {"type": "say", "sp": "naomi", "t": 2640, "text": {"ko": "그리고 무엇보다 **직접 경험해 보시길** 바랍니다. 여러분이 정말 관심 있는 **모델을 고르시고**, 오늘 보여 드린 멋진 기능들을 써 보세요. **MAI-Image 2.7**로 훌륭한 데모들이 있었죠. 그 이미지들을 가져다 생명을 불어넣고, 다양한 방식으로 활용해 보세요.", "en": "Go experience it. Choose the model you're really interested in and use the capabilities we showed—there were great demos with MAI-Image 2.7. Take those images, bring them to life, use them in many ways."}, "e": 2657}, {"type": "shot", "t": 2650, "cap": {"ko": "'What to take with you' 마무리 슬라이드: ① 만들려는 경험에 맞게 모델 선택 ② 이미지·영상 등 모달리티 연결 ③ 미국 호스팅과 거버넌스로 자신 있게 배포 ④ Foundry와 fal로 탐색에서 프로덕션으로.", "en": "'What to take with you': choose models, connect modalities, deploy with confidence (US hosting, governance), move from exploration to production with Foundry and fal."}, "img": "images/shot-19.jpg"}, {"type": "say", "sp": "naomi", "t": 2657, "text": {"ko": "**자신 있게 배포하세요.** **미국에서 호스팅**되고, Foundry에서 기대하시는 **데이터 존, 거버넌스, 안전 프로필**을 fal과 함께 그대로 갖추고 있습니다.\n\n그리고 이건 단순한 **크리에이티브 탐색**이 아니라, 실제로 여러분의 **프로덕션**으로 가져가는 이야기입니다.", "en": "Deploy with confidence: it's hosted in the United States, with the data zone, governance and safety profiles you expect from Foundry, together with fal. And this isn't just creative exploration—it's about bringing it into production."}, "e": 2672}, {"type": "term", "term": "Data zone / US hosting", "kr": {"ko": "데이터 존 / 미국 내 호스팅", "en": "Data zone / US hosting"}, "body": {"ko": "데이터 존은 내 데이터가 처리·저장되는 지리적 범위(예: 미국, EU)를 정해 두는 Azure의 배포 방식입니다.\n\n회사 서류를 '국내 금고에만 보관한다'고 정해 두는 것과 비슷해, 규정 준수와 보안 심사에서 설명하기 쉬워집니다.\n\n세션 설명에 따르면 fal on Foundry 모델은 미국에서 호스팅되며, Foundry의 거버넌스·안전 정책을 함께 적용받습니다.", "en": "Deployment scoped to a geography (e.g., US, EU) for processing/storage, easing compliance. Per the session, fal-on-Foundry models are US-hosted with Foundry governance."}}, {"type": "say", "sp": "naomi", "t": 2672, "text": {"ko": "정말 감사합니다. 최고의 청중이셨고, 데모도 훌륭했어요. 남은 컨퍼런스 즐겁게 보내시고, **fal과 Foundry**를 꼭 써 보세요. 감사합니다!", "en": "Thank you so much—you've been an amazing audience, and great demos. Enjoy the rest of the conference and go use fal and Foundry."}, "e": 2680}, {"type": "beat", "t": 2679, "text": {"ko": "청중의 박수와 함께 세션이 끝납니다.", "en": "Applause; the session ends."}}]}</script>
+<script>
+const D = JSON.parse(document.getElementById('payload').textContent);
+let LANG = D.defaultLang || 'ko';
+let FILTER = null;
+const UI = {
+  ko:{watch:'YouTube에서 보기', play:'▶  영상 열기', toc:'키노트의 흐름', cast:'등장인물',
+      casthint:'얼굴을 누르면 그 사람의 발언만 모아 볼 수 있어요. 파란 점은 Microsoft 소속입니다. 본문에서 Microsoft 발표자는 왼쪽, 고객·파트너사는 오른쪽 말풍선으로 표시됩니다.',
+      first:'첫 등장', turns:'발언', all:'전체 보기', only:'님의 발언만 보는 중',
+      cap:'썸네일이나 각 발언의 타임코드를 누르면 해당 지점의 영상이 열립니다.',
+      gl:'용어 사전', glhint:'본문 중간의 노란 상자를 모은 목록입니다. 누르면 해당 위치로 이동해 펼쳐집니다.',
+      lead:'이 구간의 의도', o1:'이 페이지는 키노트 영상의 모든 발언을 시간 순서대로 화자별로 옮기고, 어려운 용어에는 설명 상자를 덧붙인 학습용 정리본입니다.',
+      o2:'자동 자막을 바탕으로 화면을 대조해 다듬은 의역이며, 정확한 표현과 수치는 원본 영상을 확인하세요.'},
+  en:{watch:'Watch on YouTube', play:'▶  Open the video', toc:'How the keynote flows', cast:'Cast',
+      casthint:'Click a face to see only that person\'s lines. A blue dot marks Microsoft speakers. In the body, Microsoft speakers are on the left, customers and partners on the right.',
+      first:'first at', turns:'lines', all:'Show all', only:' — showing only these lines',
+      cap:'Click the thumbnail, or any timecode, to open the video at that moment.',
+      gl:'Glossary', glhint:'All the yellow explainer boxes in one list. Click to jump to one and open it.',
+      lead:'What this part is for', o1:'A study companion that follows every line of the keynote, speaker by speaker, and annotates the jargon.',
+      o2:'Built from auto-captions cross-checked against the screen; paraphrased for clarity — check the video for exact wording and numbers.'}
+};
+if(D.ui){for(const k in D.ui) Object.assign(UI[k]||(UI[k]={}),D.ui[k]);}
+function T(o){ if(o==null) return ''; return (typeof o==='string')?o:(o[LANG]??o.ko??o.en??''); }
+function mmss(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');}
+function yt(t){return D.watchUrl+'&t='+t+'s';}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function rich(s){
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g,'<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  s = s.replace(/\((\d{1,3}):(\d{2})\)/g,(m,a,b)=>{const sec=parseInt(a,10)*60+parseInt(b,10);
+    return '(<a href="'+yt(sec)+'" target="_blank" rel="noopener">'+a+':'+b+'</a>)';});
+  return s.split(/\n\n+/).map(p=>'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
+}
+const tsA = t => '<a class="ts" href="'+yt(t)+'" target="_blank" rel="noopener">'+mmss(t)+'</a>';
+
+function stats(){
+  const st={};
+  for(const b of D.blocks){ if(b.type==='say'){ const s=st[b.sp]||(st[b.sp]={n:0,first:b.t}); s.n++; if(b.t<s.first) s.first=b.t; } }
+  return st;
+}
+const ST = stats();
+
+function render(){
+  document.documentElement.lang = LANG;
+  const u = UI[LANG]||UI.ko;
+  document.title = T(D.title).replace(/<[^>]+>/g,'');
+  kicker.textContent = T(D.kicker); eyebrow.textContent = T(D.kicker);
+  h1.innerHTML = T(D.title); sub.textContent = T(D.subtitle);
+  const nSay = D.blocks.filter(b=>b.type==='say').length, nSp = Object.keys(ST).filter(k=>k!=='narrator').length;
+  pill.innerHTML = '<b>'+D.durationLabel+'</b> · '+nSp+(LANG==='ko'?'명 · ':' speakers · ')+nSay+(LANG==='ko'?' 발언':' lines');
+  watch.textContent=u.watch; watch.href=D.watchUrl; thumblink.href=D.watchUrl; thumbimg.src=D.thumb;
+  playtxt.textContent=u.play; cap.textContent=u.cap; toch.textContent=u.toc; casth.textContent=u.cast; casthint.textContent=u.casthint;
+  glh.textContent=u.gl; glhint.textContent=u.glhint; outro1.textContent=u.o1; outro2.textContent=u.o2; fclr.textContent=u.all;
+
+  // cast (order by first appearance)
+  cast.innerHTML='';
+  Object.keys(D.speakers).filter(k=>ST[k] && k!=='narrator').sort((a,b)=>ST[a].first-ST[b].first).forEach(k=>{
+    const sp=D.speakers[k]; const b=document.createElement('button');
+    b.className='cc'+(sp.ms?' ms':'')+(FILTER===k?' on':'');
+    b.innerHTML=(sp.img?'<img src="'+sp.img+'" alt="">':'<span class="ini">'+(sp.initial||'')+'</span>')
+      +'<div><div class="nm">'+T(sp.name)+'</div><div class="rl">'+T(sp.role)+'</div><div class="ct">'+u.first+' '+mmss(ST[k].first)+' · '+ST[k].n+' '+u.turns+'</div></div>';
+    b.onclick=()=>setFilter(FILTER===k?null:k);
+    cast.appendChild(b);
+  });
+
+  // toc
+  let html='', sn=0, cur='';
+  for(const b of D.blocks){
+    if(b.type==='part'){ if(cur) html+='</ol>'; html+='<div class="part-t">'+T(b.kicker)+' · '+T(b.title)+'</div><ol>'; cur='x'; }
+    if(b.type==='section'){ sn++; if(!cur){html+='<ol>';cur='x';}
+      html+='<li><a href="#s'+sn+'"><span class="n">'+String(sn).padStart(2,'0')+'</span><span>'+T(b.title)+'</span><span class="tm">'+mmss(b.t)+'</span></a></li>'; }
+  }
+  tocl.innerHTML = html+'</ol>';
+
+  // body
+  html=''; sn=0; let open=false, pn=0, tn=0; const gl=[];
+  for(const b of D.blocks){
+    if(b.type==='part'){
+      if(open){html+='</section>';open=false;} pn++;
+      html+='<div class="part" id="p'+pn+'"><div class="pk">'+T(b.kicker)+'</div><h2>'+T(b.title)+'</h2><p>'+T(b.text)+'</p></div>';
+    } else if(b.type==='section'){
+      if(open) html+='</section>'; sn++; open=true;
+      html+='<section class="sec" id="s'+sn+'" data-t="'+b.t+'"><div class="sec-head"><span class="sec-n">'+String(sn).padStart(2,'0')+'</span><h2 class="sec-t">'+T(b.title)+'</h2><span class="sec-time">'+tsA(b.t)+'</span></div>'
+          +(b.lead?'<div class="lead"><b class="lt">'+u.lead+'</b>'+rich(T(b.lead)).replace(/<\/?p>/g,' ')+'</div>':'');
+    } else if(b.type==='say'){
+      const sp=D.speakers[b.sp]||{name:{ko:b.sp,en:b.sp}}; const who=T(sp.name);
+      const side = b.sp==='narrator'?'n':(sp.side||'l');
+      const av = sp.img?'<img src="'+sp.img+'" alt="'+who+'">':(sp.initial||'');
+      html+='<div class="turn cue '+side+'" data-t="'+b.t+'" data-e="'+(b.e||'')+'" data-sp="'+b.sp+'"><div class="av">'+av+'</div><div class="body"><div class="who"><b>'+who+'</b><i>'+T(sp.short||sp.role)+'</i>'+(b.t!=null?tsA(b.t):'')+'</div><div class="bub">'+rich(T(b.text))+'<i class="pg"></i></div></div></div>';
+    } else if(b.type==='beat'){
+      html+='<div class="beat cue" data-t="'+b.t+'">'+(b.t!=null?tsA(b.t):'')+esc(T(b.text))+'</div>';
+    } else if(b.type==='shot'){
+      html+='<figure class="shot cue" data-t="'+b.t+'"><a class="im" href="'+yt(b.t)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+b.img+'" alt=""></a><figcaption>'+tsA(b.t)+'<span>'+esc(T(b.cap))+'</span></figcaption></figure>';
+    } else if(b.type==='term'){
+      tn++; gl.push([tn,b]);
+      html+='<details class="term" id="g'+tn+'"><summary><span class="term-tag">'+(LANG==='ko'?'용어':'TERM')+'</span><b>'+esc(b.term)+'</b>'+(b.kr?'<span class="kr">'+esc(T(b.kr))+'</span>':'')+'<span class="chev">▼</span></summary><div class="term-b">'+rich(T(b.body))+'</div></details>';
+    }
+  }
+  if(open) html+='</section>';
+  main.innerHTML = html;
+  document.getElementById('gl').innerHTML = gl.slice().sort((a,b)=>a[1].term.localeCompare(b[1].term)).map(([n,b])=>'<a href="#g'+n+'" data-g="'+n+'"><b>'+esc(b.term)+'</b>'+esc(T(b.kr))+'</a>').join('');
+  document.querySelectorAll('#gl a').forEach(a=>a.onclick=()=>{const d=document.getElementById('g'+a.dataset.g); if(d) d.open=true;});
+  applyFilter();
+  if(window.__syncUI) window.__syncUI();
+}
+
+function setFilter(k){ FILTER=k; render(); if(k) document.getElementById('fbar').scrollIntoView({behavior:'smooth',block:'start'}); }
+function applyFilter(){
+  const on=!!FILTER; document.body.classList.toggle('filt',on); fbar.classList.toggle('on',on);
+  document.querySelectorAll('.hit').forEach(e=>e.classList.remove('hit'));
+  if(!on) return;
+  const sp=D.speakers[FILTER]; fimg.src=sp.img||''; ftxt.textContent=T(sp.name)+(LANG==='ko'?UI.ko.only:UI.en.only);
+  document.querySelectorAll('.turn[data-sp="'+FILTER+'"]').forEach(t=>{t.classList.add('hit'); const s=t.closest('.sec'); if(s) s.classList.add('hit');});
+  let curPart=null;
+  document.querySelectorAll('#main > *').forEach(el=>{ if(el.classList.contains('part')) curPart=el; else if(el.classList.contains('hit') && curPart) curPart.classList.add('hit'); });
+}
+fclr.onclick=()=>setFilter(null);
+
+(D.langs||[['ko','한국어'],['en','English']]).forEach(([c,l])=>{
+  const b=document.createElement('button'); b.textContent=l; b.dataset.c=c;
+  b.onclick=()=>{LANG=c;[...langseg.children].forEach(x=>x.classList.toggle('on',x.dataset.c===c));render();};
+  if(c===LANG) b.classList.add('on'); langseg.appendChild(b);
+});
+const saved = localStorage.getItem('y2h-theme');
+if(saved) document.documentElement.dataset.theme = saved;
+else if(matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.dataset.theme='dark';
+themebtn.onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=n;localStorage.setItem('y2h-theme',n);};
+render();
+</script>
+<script>
+/* ===== video ↔ transcript sync ===== */
+(function(){
+  const $ = s => document.querySelector(s);
+  let player=null, ready=false, playing=false, follow=true, lastUser=0, CUES=[], SECS=[], curCue=null, curSec=null, curCap=-1, DUR=D.duration||0;
+  const SU = {
+    ko:{follow:'자동 따라가기', resume:'현재 위치로 ↓', hint:'영상을 재생하면 오른쪽 대본이 말하는 위치를 따라 움직입니다. 말풍선이나 타임코드를 누르면 그 지점부터 재생돼요. 스크롤하면 잠시 따라가기를 멈추고, ‘현재 위치로’를 누르면 다시 이어집니다.',
+        err:'YouTube 플레이어를 불러오지 못했어요. 로컬 파일(file://)로 열면 YouTube 정책상 재생이 막힐 수 있으니 웹 서버(https)에서 열어 주세요.', wait:'재생 버튼을 누르면 대본이 함께 움직입니다.'},
+    en:{follow:'Auto-follow', resume:'Back to now ↓', hint:'Play the video and the transcript follows along. Click any bubble or timecode to jump there. Scrolling pauses auto-follow; press ‘Back to now’ to resume.',
+        err:'Could not load the YouTube player. Opening the file directly (file://) can be blocked by YouTube — serve it over https.', wait:'Press play and the transcript moves with the speaker.'}
+  };
+  const su = () => SU[LANG]||SU.ko;
+
+  function collect(){
+    CUES=[...document.querySelectorAll('#main .cue[data-t]')].filter(e=>e.getClientRects().length).map(e=>({el:e,t:+e.dataset.t,e:+(e.dataset.e||0),say:e.classList.contains('turn')}));
+    CUES.sort((a,b)=>a.t-b.t);
+    SECS=[...document.querySelectorAll('#main .sec[data-t]')].map(e=>({el:e,t:+e.dataset.t,id:e.id}));
+    curCue=null; curSec=null;
+  }
+  window.__syncCollect = collect;
+
+  function fmt(t){t=Math.max(0,Math.floor(t));const m=Math.floor(t/60),s=t%60;return m+':'+String(s).padStart(2,'0');}
+
+  function buildBar(){
+    const pr=$('#plprog'); pr.innerHTML='<i></i>';
+    if(DUR) D.blocks.filter(b=>b.type==='section').forEach(b=>{const m=document.createElement('b');m.style.left=(b.t/DUR*100)+'%';pr.appendChild(m);});
+    pr.onclick=e=>{ if(!ready) return; const r=pr.getBoundingClientRect(); seek((e.clientX-r.left)/r.width*DUR); };
+  }
+
+  function seek(t, play=true){
+    if(!ready) return false;
+    player.seekTo(Math.max(0,t),true); if(play) player.playVideo();
+    lastUser=0; follow=true; $('#flw').classList.add('on'); $('#resume').classList.remove('on');
+    tick(t,true); return true;
+  }
+  window.__seek = seek;
+
+  function scrollToCue(el, instant){
+    const r=el.getBoundingClientRect(); const vh=window.innerHeight;
+    let top=0; const sp=$('.sync-player'); if(getComputedStyle(sp).position==='sticky' && window.innerWidth<=1000) top=sp.getBoundingClientRect().bottom;
+    const vis=vh-top, off=r.top-top;
+    if(!instant && off>vis*0.08 && off+Math.min(r.height,vis*0.5)<vis*0.75) return;
+    const y=window.scrollY+off-vis*0.22;
+    window.scrollTo({top:y,behavior:(instant||Math.abs(off)>vh*2)?'auto':'smooth'});
+  }
+
+  function setLive(cue){
+    const ko=$('#liveko');
+    if(cue && cue.say){ const sk=cue.el.dataset.sp, spk=D.speakers[sk]; if(spk){ $('#liveimg').src=spk.img||''; $('#livenm').textContent=T(spk.name)+' · '+T(spk.short||spk.role); }
+      const blk=D.blocks.find(b=>b.type==='say'&&b.t===cue.t&&b.sp===sk); if(blk) $('#liveen').innerHTML=rich(blk.text.en); }
+    if(cue && cue.say){ const b=cue.el.querySelector('.bub'); ko.innerHTML = LANG==='ko'? b.innerHTML.replace(/<i class="pg"[^>]*><\/i>/,'') : ''; ko.style.display = LANG==='ko'?'':'none'; }
+  }
+
+  function setCap(t){
+    if(!(D.caps&&D.caps.length)){ if(!curCue) $('#liveen').innerHTML='<span>'+su().wait+'</span>'; return; }
+    const C=D.caps||[]; let i=-1, lo=0, hi=C.length-1;
+    while(lo<=hi){const m=(lo+hi)>>1; if(C[m].t<=t){i=m;lo=m+1;} else hi=m-1;}
+    const en=$('#liveen');
+    if(i!==curCap){
+      curCap=i;
+      en.innerHTML = i<0? '<span>'+su().wait+'</span>' : C[i].w.map(w=>'<span data-t="'+w[0]+'">'+w[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join(' ');
+    }
+    if(i>=0) en.querySelectorAll('span').forEach((s,k,all)=>{const st=+s.dataset.t, nx=all[k+1]?+all[k+1].dataset.t:C[i].e; s.classList.toggle('sp',st<=t); s.classList.toggle('now',st<=t&&t<nx);});
+  }
+
+  function tick(t, force){
+    if(!CUES.length) collect();
+    // active cue = last cue with t<=now
+    let c=null; for(const x of CUES){ if(x.t<=t+0.15) c=x; else break; }
+    if(c!==curCue){
+      if(curCue) curCue.el.classList.remove('active');
+      CUES.forEach(x=>x.el.classList.toggle('played', x.say && c && x.t<c.t));
+      curCue=c; if(c){ c.el.classList.add('active'); setLive(c.say?c:CUES.filter(x=>x.say&&x.t<=t).pop()); }
+      if(c && follow && (force || Date.now()-lastUser>4000)) scrollToCue(c.el, force);
+    } else if(c && follow && playing && Date.now()-lastUser>4000) scrollToCue(c.el,false);
+    if(c && c.say){ const e=c.e||t+10; const p=Math.min(1,Math.max(0,(t-c.t)/(e-c.t))); const pg=c.el.querySelector('.pg'); if(pg) pg.style.width=(p*100)+'%'; }
+    // section + toc
+    let s=null; for(const x of SECS){ if(x.t<=t+0.15) s=x; }
+    if(s!==curSec){ if(curSec) curSec.el.classList.remove('active'); curSec=s; document.querySelectorAll('.toc a.now').forEach(a=>a.classList.remove('now'));
+      if(s){ s.el.classList.add('active'); const a=document.querySelector('.toc a[href="#'+s.id+'"]'); if(a) a.classList.add('now'); $('#livesec').textContent=s.el.querySelector('.sec-t').textContent; } }
+    setCap(t);
+    $('#pltm').textContent=fmt(t)+' / '+fmt(DUR);
+    const bar=$('#plprog i'); if(bar && DUR) bar.style.width=(t/DUR*100)+'%';
+  }
+
+  let loop=null;
+  function startLoop(){ stopLoop(); loop=setInterval(()=>{ if(ready) tick(player.getCurrentTime()); },200); }
+  function stopLoop(){ if(loop) clearInterval(loop); loop=null; }
+
+  function create(){
+    player=new YT.Player('ytp',{videoId:D.videoId,playerVars:{playsinline:1,cc_load_policy:0,iv_load_policy:3,rel:0,modestbranding:1,enablejsapi:1,origin:location.origin&&location.origin!=='null'?location.origin:undefined},
+      events:{
+        onReady:()=>{ ready=true; DUR=player.getDuration()||DUR; try{player.unloadModule('captions');}catch(e){} buildBar(); collect();
+          const m=location.hash.match(/t=(\d+)/); if(m){ seek(+m[1],false); } else tick(0); },
+        onStateChange:e=>{ playing = e.data===YT.PlayerState.PLAYING; $('#live').classList.toggle('playing',playing);
+          if(playing){ if(!window.__ccOff){ try{player.unloadModule('captions');player.unloadModule('cc');}catch(_){} window.__ccOff=1; } startLoop(); } else { stopLoop(); tick(player.getCurrentTime()); } },
+        onError:e=>{ $('#plhint').textContent=su().err+' ('+e.data+')'; }
+      }});
+  }
+
+  // user interaction
+  ['wheel','touchmove'].forEach(ev=>window.addEventListener(ev,()=>{ lastUser=Date.now(); if(playing&&follow) $('#resume').classList.add('on'); },{passive:true}));
+  window.addEventListener('keydown',e=>{ if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key) && e.target===document.body){ lastUser=Date.now(); } });
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.ts, a.im');
+    if(a){ const m=a.href.match(/[?&]t=(\d+)/); if(m && ready){ e.preventDefault(); seek(+m[1]); } return; }
+    const bub=e.target.closest('.turn.cue .bub');
+    if(bub && !window.getSelection().toString()){ const t=+bub.closest('.turn').dataset.t; if(ready) seek(t); }
+  });
+
+  function ui(){
+    $('#flw').textContent=su().follow; $('#resume').textContent=su().resume; $('#plhint').textContent=su().hint;
+    const sp=D.speakers[Object.keys(D.speakers)[0]]; $('#liveimg').src=sp.img||''; $('#livenm').textContent=T(sp.name);
+    curCap=-2; if(ready) tick(player.getCurrentTime()); else setCap(-1);
+  }
+  window.__syncUI = ()=>{ collect(); ui(); };
+
+  $('#flw').onclick=()=>{ follow=!follow; $('#flw').classList.toggle('on',follow); if(follow&&curCue) scrollToCue(curCue.el,true); $('#resume').classList.remove('on'); };
+  $('#resume').onclick=()=>{ lastUser=0; follow=true; $('#flw').classList.add('on'); $('#resume').classList.remove('on'); if(curCue) scrollToCue(curCue.el,true); };
+  document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{ if(!ready) return; player.setPlaybackRate(+b.dataset.rate); document.querySelectorAll('[data-rate]').forEach(x=>x.classList.toggle('on',x===b)); });
+
+  ui();
+  if(window.YT && YT.Player) create(); else {
+    window.onYouTubeIframeAPIReady=create;
+    const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=()=>{$('#plhint').textContent=su().err;}; document.head.appendChild(s);
+  }
+})();
+
+
+
+</script>
+</body>
+</html>

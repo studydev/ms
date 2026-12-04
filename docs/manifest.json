@@ -1,5 +1,5 @@
 {
-    "generatedAt": "2026-11-18T23:39:23Z",
+    "generatedAt": "2026-12-04T16:49:10Z",
     "categories": {
         "azure": {
             "label": "Azure",
@@ -102,6 +102,12 @@
                     "path": "sessions/all_code_is_slop_lauren_tan/"
                 },
                 {
+                    "slug": "autopilot_follow_through_brk202",
+                    "title": "Automate the Follow-Through with Autopilot (BRK202) · 영상 싱크 대본",
+                    "description": "Microsoft Ignite 2026 BRK202 세션을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 정리했습니다. 자기만의 신원·메일함·캘린더로 먼저 일을 챙기는 24시간 에이전트 Autopilot의 데모, Crosscheck 신뢰 모델과 아키텍처, 로드맵, 고객 Q&amp;A를 다룹니다.",
+                    "path": "sessions/autopilot_follow_through_brk202/"
+                },
+                {
                     "slug": "best_time_startup",
                     "title": "지금이 스타트업을 시작하기 가장 좋은 시기다 — Sam Altman x Garry Tan",
                     "description": "Startup School 2026 무대에서 Y Combinator의 Garry Tan과 OpenAI의 Sam Altman이 나눈 39분간의 대담을 한국어로 정리했습니다. AGI 시대에 스타트업이 왜 지금 가장 유리한지, product overhang과 안전 문제까지 다룹니다.",
@@ -142,6 +148,12 @@
                     "title": "Microsoft Ignite 2026 오프닝 키노트 · 화자별 정리",
                     "description": "Microsoft Ignite 2026 오프닝 키노트의 흐름을 27명의 발언자별로 정리했습니다. Satya Nadella부터 BNY CIO까지, 약 2시간 26분의 발언과 용어 설명을 한국어·영어로 제공합니다.",
                     "path": "sessions/ignite_2026_keynote_who_said_what/"
+                },
+                {
+                    "slug": "video_ai_at_scale_foundry_fal",
+                    "title": "Video AI at scale · Microsoft Foundry × fal (BRK256) · 영상 싱크 대본",
+                    "description": "Microsoft Ignite 2026 BRK256 세션을 영상과 실시간으로 맞물려 움직이는 한국어 대본으로 정리했습니다. fal 영상 모델이 Microsoft Foundry에 들어온 의미와 고객 사례, Kling·MiniMax·LTX 모델 비교, Foundry 배포 라이브 데모를 다룹니다.",
+                    "path": "sessions/video_ai_at_scale_foundry_fal/"
                 }
             ]
         }

@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://ms.studydev.com/</loc>
-        <lastmod>2026-11-18</lastmod>
+        <lastmod>2026-08-04</lastmod>
     </url>
     <url>
         <loc>https://ms.studydev.com/azure/</loc>
@@ -77,6 +77,10 @@
         <lastmod>2026-11-18</lastmod>
     </url>
     <url>
+        <loc>https://ms.studydev.com/sessions/autopilot_follow_through_brk202/</loc>
+        <lastmod>2026-12-04</lastmod>
+    </url>
+    <url>
         <loc>https://ms.studydev.com/sessions/best_time_startup/</loc>
         <lastmod>2026-11-18</lastmod>
     </url>
@@ -103,5 +107,9 @@
     <url>
         <loc>https://ms.studydev.com/sessions/ignite_2026_keynote_who_said_what/</loc>
         <lastmod>2026-11-18</lastmod>
+    </url>
+    <url>
+        <loc>https://ms.studydev.com/sessions/video_ai_at_scale_foundry_fal/</loc>
+        <lastmod>2026-12-04</lastmod>
     </url>
 </urlset>
